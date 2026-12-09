@@ -2,19 +2,17 @@
 
 ## Purpose
 
+### Origin
+
+<!-- What experience, unmet need, or recurring frustration led to this project? -->
+
 ### Problem Statement
 
 Many residential and small-business internet providers delegate an IPv6 prefix that can
 change without notice. pfSense configurations may contain global addresses derived from
-that prefix in aliases, static assignments, virtual addresses, and VPN settings. When the
-delegated prefix changes, those embedded addresses become stale together and services
-can fail in ways that are difficult to diagnose.
-
-The current updater proves that pfSense can detect the new prefix, find affected
-configuration values, back up the configuration, replace the prefix, write the result,
-and notify the administrator. Its manual root installation and external Cron setup make
-deployment and upgrades fragile. The next version should make that behavior a native,
-safe, observable pfSense package.
+that prefix in interfaces, virtual addresses, aliases, firewall and NAT rules, DHCPv6,
+and VPN settings. When the delegated prefix changes, those embedded addresses become stale
+together and services can fail in ways that are difficult to diagnose.
 
 ### Target Audience
 
@@ -22,15 +20,15 @@ safe, observable pfSense package.
   the routed prefix while host portions and firewall intent should remain stable.
 - **Home-lab and small-network administrators** - Users maintaining aliases, services,
   and VPNs that reference globally routed IPv6 addresses.
-- **Package maintainers** - Contributors who need an installable, testable structure
-  instead of files copied into `/root`.
+- **Package maintainers** - Contributors who need an installable, testable pfSense
+  package rather than files copied onto the firewall by hand.
 
 ### Value Proposition
 
-IPv6 Prefix Updater for pfSense will keep approved configuration references aligned with the
-current delegated prefix while preserving host bits and firewall intent. A package-native
-configuration and scheduling experience will make installation, upgrades, backups,
-locking, notifications, and removal predictable from the pfSense interface.
+IPv6 Prefix Updater for pfSense keeps the configuration fields an operator approves
+aligned with the current delegated prefix while preserving host bits and firewall intent.
+Package Manager installation, WebGUI settings, built-in scheduling, backups, locking,
+notifications, signed updates, and removal stay predictable from the pfSense interface.
 
 ## Product Direction
 
@@ -41,30 +39,34 @@ locking, notifications, and removal predictable from the pfSense interface.
 - **Idempotent operation** - An unchanged prefix produces no configuration write,
   service churn, or duplicate notification.
 - **pfSense-native lifecycle** - Installation, settings, scheduling, logs, upgrades, and
-  removal should follow package conventions rather than modify a root home directory.
+  removal follow package conventions rather than modify a root home directory.
 - **Targeted mutation** - Update understood IPv6-bearing fields, not every matching text
   value in the configuration.
-- **Explain every change** - Logs and notifications should identify the interface,
-  prefix transition, affected areas, and result without dumping the full configuration.
+- **Explain every change** - Logs and notifications identify the interface, prefix
+  transition, affected areas, and result without dumping the full configuration.
 - **Compatibility is explicit** - Supported pfSense releases and configuration shapes
-  must be tested and documented rather than assumed.
+  are tested and documented rather than assumed.
 
 ### Scope
 
-#### Initial Package Scope
-
-- Install and remove through pfSense Package Manager conventions.
-- Configure one or more monitored interfaces and delegated prefix lengths through a
-  package page.
-- Schedule checks without requiring the separate Cron package.
-- Prevent concurrent runs for the same configured target.
-- Detect the current global IPv6 prefix and compare it with the last successful state.
-- Back up configuration before mutation and retain a clear recovery path.
-- Update approved references in aliases, static or virtual addresses, IPsec, OpenVPN,
-  and WireGuard configuration where pfSense owns the data.
-- Write through pfSense configuration APIs and send a native notification after a
-  successful change.
-- Expose useful status and logs from the package interface.
+- Install, update, and remove through pfSense package conventions, including signed,
+  checksum-verified self-updates from the project's GitHub releases.
+- Configure one or more monitored interfaces and their delegated prefix lengths in the
+  package settings.
+- Let the operator choose which approved configuration fields a run may update, by field
+  group with single-field exceptions; the approved fields are listed in the documentation
+  site's approved-fields reference.
+- Schedule prefix checks and release checks through pfSense's own cron configuration,
+  without the separate Cron package.
+- Prevent concurrent runs, detect the current global IPv6 prefix, and compare it with the
+  last successful state.
+- Back up configuration before mutation, keep package-owned backups, and recover the
+  package after a full configuration restore.
+- Write through pfSense configuration APIs, reload only affected services, and notify
+  after a change.
+- Expose status, dry-run previews, and logs from the package interface, translated into
+  the languages pfSense offers.
+- Move a firewall from the legacy updater to the package without manual steps.
 
 ### Explicit Non-Goals
 
@@ -80,17 +82,33 @@ locking, notifications, and removal predictable from the pfSense interface.
 
 ### Core Capabilities
 
-The package detects prefix transitions, plans approved configuration changes, protects
-the write with locking and backup, verifies the result, and reports its status through
-pfSense-native scheduling, logs, notifications, and WebGUI surfaces.
+The package detects prefix transitions, plans changes to approved configuration fields,
+protects the write with locking and backup, verifies the result, and reports its status
+through pfSense-native scheduling, logs, notifications, and WebGUI tabs (Settings, Status,
+Fields, Backups, Cleanup, and About).
 
 ### User Experience
 
-Operators configure monitored targets and schedules in pfSense, see no-op and change
-outcomes without reading raw configuration, and retain a clear recovery path for every
-write.
+Operators configure monitored interfaces and schedules in pfSense, choose the fields a run
+may change, preview a run before it writes, see no-op and change outcomes without reading
+raw configuration, and retain a clear recovery path for every write.
+
+### Domain Model
+
+| Concept              | Description                                                                                                 |
+|----------------------|-------------------------------------------------------------------------------------------------------------|
+| Monitored interface  | A settings row naming an interface whose global address reveals a delegated prefix, with its prefix length. |
+| Baseline             | The last successful prefix and source address the next check compares against.                              |
+| Field selection      | The operator's field-group switches and single-field exceptions that define the approved fields.            |
+| Change plan          | The complete set of approved-field changes and service reloads a run builds before its single write.        |
+| Run outcome          | The reported result of a run, such as No change, Success, Warning, or Failure.                              |
+| Configuration backup | A package-owned copy of `config.xml` taken before a write.                                                  |
 
 ## Positioning
+
+### Alternatives
+
+<!-- Identify realistic alternatives, including doing nothing or using a manual workflow. State what each alternative does well. -->
 
 ### Differentiators
 
@@ -98,23 +116,26 @@ write.
 |----------------------------------------------------|------------------------------------------------|
 | Package Manager lifecycle and WebGUI configuration | Files copied into a root home directory        |
 | Built-in scheduling and single-run coordination    | Separate Cron package and hand-written entries |
-| Targeted, reviewed configuration mutations         | Broad text replacement or manual edits         |
+| Targeted, operator-selected configuration fields   | Broad text replacement or manual edits         |
 | Visible backup and change status                   | Recovery knowledge held outside the tool       |
 
 ## Risks and Future
 
+### Risks
+
+<!-- Record assumptions, technical constraints, adoption risks, or product risks that could materially affect success. -->
+
 ### Open Questions
 
-The package design workshop should decide:
+<!-- Record unresolved product decisions. Remove an entry after its answer is incorporated into the appropriate canonical section. -->
 
-- The exact pfSense releases and PHP compatibility range supported initially.
-- Whether the first package supports multiple interfaces in one configuration.
-- Which configuration paths are approved for automatic mutation in each release.
-- Backup retention, restore UX, and integration with pfSense configuration history.
-- The scheduling controls and a safe default interval.
-- Whether a dry-run preview is exposed in the WebGUI.
-- Which services need reloads after a successful configuration write.
-- How legacy cache and backup files are discovered or migrated.
+### Roadmap
+
+<!-- Describe the sequence of outcomes the project should pursue without hard-coding release numbers or dates. Remove an outcome once it ships and describe it in the canonical section that now owns it. -->
+
+### Success Criteria
+
+<!-- Describe the observable outcomes that would indicate the project is succeeding or failing. -->
 
 ## Marketing Copy
 
@@ -125,37 +146,50 @@ Keep pfSense IPv6 references current when your ISP changes the prefix.
 ### Elevator Pitch
 
 IPv6 Prefix Updater for pfSense is a native package for networks with dynamic IPv6 Prefix
-Delegation. It detects a changed prefix, safely updates approved pfSense configuration
-references, preserves the host portion of each address, and reports what changed. Package
-Manager installation, built-in scheduling, backups, and visible status replace the
-current root script and manual Cron setup.
+Delegation. It detects a changed prefix, safely updates the pfSense configuration fields
+you approve, preserves the host portion of each address, and reports what changed. Package
+Manager installation, built-in scheduling, backups, and visible status replace a root
+script and manual Cron setup.
 
 ### Key Features
 
-- **Automatic prefix tracking** - Compare the active interface prefix with the last
+- **Automatic prefix tracking** - Compare each monitored interface's prefix with the last
   successfully applied state.
-- **Safe targeted updates** - Preserve host portions while changing approved pfSense
-  IPv6 references.
-- **Configuration protection** - Back up before writing and keep a clear recovery path.
+- **Safe targeted updates** - Preserve host portions while changing only the fields you
+  approve on the Fields tab.
+- **Configuration protection** - Back up before writing, keep package backups, and keep a
+  clear recovery path.
 - **Package-native scheduling** - Configure recurring checks without manually installing
   a script or creating a separate Cron entry.
 - **Operational visibility** - Report no-op, success, warning, and failure outcomes
-  through package status, logs, and pfSense notifications.
+  through package status, logs, and pfSense notifications, with a dry-run preview.
+- **Signed updates** - Check for new releases and install checksum- and signature-verified
+  updates from the About tab.
+
+### Voice
+
+<!-- Record words, phrases, claims, or tones that product and documentation copy should use or avoid. -->
 
 ## Glossary
 
-| Term               | Definition                                                                                 |
-|--------------------|--------------------------------------------------------------------------------------------|
-| Delegated prefix   | The IPv6 network prefix assigned by an ISP, commonly through DHCPv6 Prefix Delegation.     |
-| Host portion       | The address bits after the delegated prefix that identify a specific interface or service. |
-| Prefix transition  | A detected change from the last successfully applied prefix to the active prefix.          |
-| Approved reference | A known pfSense configuration field the package is allowed to update.                      |
-| No-op run          | A successful check where the active prefix is already represented and no write is needed.  |
-| Legacy updater     | The current manually installed PHP script and its external Cron workflow.                  |
+The documentation site's terminology reference (`apps/docs/docs/reference/terminology.mdx`)
+holds the full term list; the core terms are:
+
+| Term              | Definition                                                                                        |
+|-------------------|---------------------------------------------------------------------------------------------------|
+| Delegated prefix  | The IPv6 network prefix assigned by an ISP, commonly through DHCPv6 Prefix Delegation.            |
+| Host portion      | The address bits after the delegated prefix that identify a specific interface or service.        |
+| Baseline          | The last successfully applied prefix and source address that the next check compares against.     |
+| Prefix transition | A detected change from the baseline to the active prefix, including a changed prefix length.      |
+| Field group       | A group of configuration fields controlled by one switch on the Fields tab.                       |
+| Approved field    | An exact pfSense configuration field the package is allowed to rewrite under the field selection. |
+| No-op run         | A successful check where the active prefix matches the baseline and no write is needed.           |
+| Legacy updater    | The version 1.x `update.php` script run from `/root` by a Cron entry, which the package migrates. |
 
 ## Additional Vision Notes
 
-### Current Context
-
-> This document captures the direction for converting the existing root-run script into
-> a first-class pfSense package through Nova.
+<!--
+Place genuinely project-specific vision material here under descriptive third-level headings.
+Do not create additional second-level sections. Prefer a canonical section above whenever one
+fits, and do not use this section as a duplicate backlog or implementation log.
+-->

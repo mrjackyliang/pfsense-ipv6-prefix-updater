@@ -855,79 +855,79 @@ try {
     $realSshKeygen = findUpdateSshKeygen();
 
     if ($realSshKeygen === null) {
-        fwrite(STDOUT, "SKIP: ssh-keygen is unavailable; real release signature fixtures were not verified.\n");
-    } else {
-        $realSignatureManager = new UpdateManager(
-            installedVersion: '9.9.8',
-            signingKeysFile: $keyAFixturePath,
-            sshKeygenCommand: $realSshKeygen,
-        );
+        throw new RuntimeException('ssh-keygen is required to verify real release signature fixtures.');
+    }
 
-        $realSignatureManager->verifyReleaseSignature(
+    $realSignatureManager = new UpdateManager(
+        installedVersion: '9.9.8',
+        signingKeysFile: $keyAFixturePath,
+        sshKeygenCommand: $realSshKeygen,
+    );
+
+    $realSignatureManager->verifyReleaseSignature(
+        $packageFixturePath,
+        $signatureFixturePath,
+        [$keyA],
+        $signingTestDirectory,
+    );
+
+    assertUpdateFailure(
+        static function () use (
+            $realSignatureManager,
             $packageFixturePath,
-            $signatureFixturePath,
-            [$keyA],
+            $keyBSignatureFixturePath,
+            $keyA,
             $signingTestDirectory,
-        );
-
-        assertUpdateFailure(
-            static function () use (
-                $realSignatureManager,
+        ): void {
+            $realSignatureManager->verifyReleaseSignature(
                 $packageFixturePath,
                 $keyBSignatureFixturePath,
-                $keyA,
+                [$keyA],
                 $signingTestDirectory,
-            ): void {
-                $realSignatureManager->verifyReleaseSignature(
-                    $packageFixturePath,
-                    $keyBSignatureFixturePath,
-                    [$keyA],
-                    $signingTestDirectory,
-                );
-            },
-            'The release signature doesn\'t match this package\'s signing key, so the update wasn\'t installed.',
-        );
-        assertUpdateFailure(
-            static function () use (
-                $realSignatureManager,
+            );
+        },
+        'The release signature doesn\'t match this package\'s signing key, so the update wasn\'t installed.',
+    );
+    assertUpdateFailure(
+        static function () use (
+            $realSignatureManager,
+            $packageFixturePath,
+            $wrongNamespaceSignatureFixturePath,
+            $keyA,
+            $signingTestDirectory,
+        ): void {
+            $realSignatureManager->verifyReleaseSignature(
                 $packageFixturePath,
                 $wrongNamespaceSignatureFixturePath,
-                $keyA,
+                [$keyA],
                 $signingTestDirectory,
-            ): void {
-                $realSignatureManager->verifyReleaseSignature(
-                    $packageFixturePath,
-                    $wrongNamespaceSignatureFixturePath,
-                    [$keyA],
-                    $signingTestDirectory,
-                );
-            },
-            'The release signature doesn\'t match this package\'s signing key, so the update wasn\'t installed.',
-        );
+            );
+        },
+        'The release signature doesn\'t match this package\'s signing key, so the update wasn\'t installed.',
+    );
 
-        $tamperedPackagePath = $signingTestDirectory . '/tampered.pkg';
-        $packageFixtureContents = file_get_contents($packageFixturePath);
+    $tamperedPackagePath = $signingTestDirectory . '/tampered.pkg';
+    $packageFixtureContents = file_get_contents($packageFixturePath);
 
-        file_put_contents($tamperedPackagePath, $packageFixtureContents . 'tampered');
+    file_put_contents($tamperedPackagePath, $packageFixtureContents . 'tampered');
 
-        assertUpdateFailure(
-            static function () use (
-                $realSignatureManager,
+    assertUpdateFailure(
+        static function () use (
+            $realSignatureManager,
+            $tamperedPackagePath,
+            $signatureFixturePath,
+            $keyA,
+            $signingTestDirectory,
+        ): void {
+            $realSignatureManager->verifyReleaseSignature(
                 $tamperedPackagePath,
                 $signatureFixturePath,
-                $keyA,
+                [$keyA],
                 $signingTestDirectory,
-            ): void {
-                $realSignatureManager->verifyReleaseSignature(
-                    $tamperedPackagePath,
-                    $signatureFixturePath,
-                    [$keyA],
-                    $signingTestDirectory,
-                );
-            },
-            'The release signature doesn\'t match this package\'s signing key, so the update wasn\'t installed.',
-        );
-    }
+            );
+        },
+        'The release signature doesn\'t match this package\'s signing key, so the update wasn\'t installed.',
+    );
 } finally {
     removeUpdateTestDirectory($signingTestDirectory);
 }

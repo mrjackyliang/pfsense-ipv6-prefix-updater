@@ -422,12 +422,7 @@
       "bundles": [
         "nova"
       ],
-      "patterns": [
-        "backups/",
-        "cache/",
-        "update.lock",
-        "graphify-out/"
-      ]
+      "patterns": []
     }
   },
   "agents": [
@@ -435,6 +430,19 @@
     "codex"
   ],
   "recipes": {
+    "docker": {
+      "sync-image": {
+        "enabled": true
+      }
+    },
+    "docker-hub": {
+      "sync-identity": {
+        "enabled": true
+      },
+      "sync-policies": {
+        "enabled": true
+      }
+    },
     "github": {
       "sync-actions": {
         "enabled": true
@@ -455,6 +463,11 @@
         "enabled": true
       },
       "sync-security": {
+        "enabled": true
+      }
+    },
+    "github-action": {
+      "sync-identity": {
         "enabled": true
       }
     },
@@ -481,6 +494,9 @@
             "thumbnailDatabase": true
           }
         }
+      },
+      "sync-versions": {
+        "enabled": true
       }
     },
     "nova-config": {
@@ -512,6 +528,11 @@
     },
     "tsconfig": {
       "sync-references": {
+        "enabled": true
+      }
+    },
+    "xcodegen": {
+      "exclude-agent-folders": {
         "enabled": true
       }
     },
@@ -662,7 +683,9 @@
   "settings": {
     "changelog": {
       "workspaceOrder": [
-        "pfsense-pkg-ipv6-prefix-updater"
+        "pfsense-pkg-ipv6-prefix-updater",
+        "pfsense-ipv6-prefix-updater-project",
+        "pfsense-ipv6-prefix-updater-docs"
       ]
     },
     "lockStepVersioning": true,

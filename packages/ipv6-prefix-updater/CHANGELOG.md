@@ -1,5 +1,10 @@
 # pfsense-pkg-ipv6-prefix-updater
 
+## 2.1.7 - 2026-12-09
+
+### UPDATED
+- Nova 0.61.1, which points the support request form at the `SPONSOR_EXEMPT` file and refreshes GitHub workflows, ignore rules, and repository conventions.
+
 ## 2.1.6 - 2026-11-27
 
 ### UPDATED
