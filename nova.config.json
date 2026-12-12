@@ -344,7 +344,7 @@
         "release"
       ],
       "runsOn": "ubuntu-24.04",
-      "timeoutMinutes": 30,
+      "timeoutMinutes": 60,
       "build": [
         "./packages/ipv6-prefix-updater",
         "./apps/docs"
