@@ -1,5 +1,13 @@
 # pfsense-pkg-ipv6-prefix-updater
 
+## 2.1.9 - 2026-12-16
+
+### UPDATED
+- Nova 0.65.0 and `@cbnventures/docusaurus-preset-nova` 0.65.0, refreshing the Docker health check conventions.
+
+### ADDED
+- The documentation site shows a CookieGate cookie consent banner, and its Google Analytics and Microsoft Clarity tracking follows the visitor's consent choices.
+
 ## 2.1.8 - 2026-12-12
 
 ### UPDATED
