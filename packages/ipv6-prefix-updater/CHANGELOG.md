@@ -1,5 +1,10 @@
 # pfsense-pkg-ipv6-prefix-updater
 
+## 2.1.11 - 2026-12-17
+
+### UPDATED
+- Nova 0.66.0 and `@cbnventures/docusaurus-preset-nova` 0.66.0 for CookieGate 2.0.0 compatibility on the documentation site.
+
 ## 2.1.10 - 2026-12-17
 
 ### FIXED
