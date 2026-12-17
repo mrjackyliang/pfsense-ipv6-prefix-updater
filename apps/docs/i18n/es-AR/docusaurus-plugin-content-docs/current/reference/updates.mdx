@@ -33,6 +33,18 @@ La programación aleatoria se guarda en la configuración de pfSense, así que n
 
 Una comprobación manual desde la pestaña Acerca de puede ejecutarse mientras hay una actualización del prefijo en curso. No crea ningún aviso y registra la versión mostrada como ya anunciada, así que una comprobación programada posterior no vuelve a anunciarla.
 
+Cuando la comprobación guardada tiene más de una hora, abrir la pestaña Acerca de comprueba GitHub antes de cargar la página, así que una versión más nueva aparece sin esperar a la próxima comprobación programada. Esta comprobación espera como máximo unos 10 segundos y no crea ningún aviso.
+
+A diferencia de **Comprobar ahora**, no registra la versión como vista, así que la próxima comprobación programada igual crea el aviso y cualquier notificación remota para ella. Si la comprobación se detiene después de unos 10 segundos, o si ya hay otra comprobación o instalación en curso, la pestaña espera 15 minutos antes de volver a comprobar.
+
+Si la solicitud a GitHub falla, incluso cuando GitHub tarda más de 6 segundos en responder, ese error se guarda como la última comprobación, así que la pestaña espera una hora. En cualquier caso, la página igual se abre sin error, y un fallo guardado aparece en la carga siguiente.
+
+La comprobación no se hace mientras hay una autoactualización en curso o si terminó hace menos de una hora, ni cuando las comprobaciones de actualizaciones están en **Nunca**. También se ejecuta solo cuando el navegador informa que la pestaña se abrió desde el propio pfSense o desde una dirección escrita o un marcador, para que un enlace o una imagen en otro sitio no pueda iniciarla. Los navegadores que no envían ese dato omiten la comprobación; **Comprobar ahora** y la comprobación programada siguen funcionando ahí.
+
+Si una autoactualización se corta a mitad de camino, por ejemplo después de un reinicio, la pestaña Acerca de vuelve a mostrar **Comprobar ahora** cuando la instalación pasa un minuto sin avanzar, incluso cuando las comprobaciones de actualizaciones están en **Nunca**. También muestra «La actualización se detuvo antes de terminar.» en lugar del último mensaje de progreso.
+
+Hacer clic en **Comprobar ahora**, la próxima comprobación programada o la comprobación al abrir la pestaña Acerca de resuelve la actualización cortada. Cuenta como correcta cuando pfSense ya informa la nueva versión y, si no, como fallida. Después de un fallo, **Actualizar a** vuelve a aparecer para que puedas reintentar.
+
 ## Destinos de red \{#network-destinations}
 
 Una comprobación de actualizaciones o una actualización puede conectarse con estos hosts operados por GitHub:

@@ -23,10 +23,12 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 
 ```text
 用法：ipv6-prefix-updater [--manual] [--dry-run] [--accept-current-prefix [--interface=NAME]] [--migrate-legacy]
-更新选项：--check-updates [--no-notice]、--self-update。
+更新选项：--check-updates [--no-notice | --page-load]、--self-update。
 ```
 
-由 pfSense 管理的前缀检查 cron 条目以 `root` 身份不带选项运行该命令，另一个独立的版本检查条目则以 `--check-updates` 运行它。每次检查之前，它还会将<Terminology title="1.x 版本：由 Cron 软件包运行的 update.php 脚本" to="/docs/reference/terminology#package-origins">旧版更新器</Terminology>的所有遗留内容迁移到软件包中。“状态”选项卡在 **立即运行** 时使用 `--manual`，在 **<Terminology title="预览改动，但不写入任何内容" to="/docs/reference/terminology#running-checks">试运行</Terminology>** 时使用 `--dry-run`，在基线恢复时使用 `--accept-current-prefix`；“清理”选项卡则使用 `--migrate-legacy`。
+由 pfSense 管理的前缀检查 cron 条目以 `root` 身份不带选项运行该命令，另一个独立的版本检查条目则以 `--check-updates` 运行它。“关于”选项卡使用 `--check-updates --no-notice` 进行手动检查，并在打开时使用 `--check-updates --page-load` 运行检查。
+
+每次检查之前，它还会将<Terminology title="1.x 版本：由 Cron 软件包运行的 update.php 脚本" to="/docs/reference/terminology#package-origins">旧版更新器</Terminology>的所有遗留内容迁移到软件包中。“状态”选项卡在 **立即运行** 时使用 `--manual`，在 **<Terminology title="预览改动，但不写入任何内容" to="/docs/reference/terminology#running-checks">试运行</Terminology>** 时使用 `--dry-run`，在基线恢复时使用 `--accept-current-prefix`；“清理”选项卡则使用 `--migrate-legacy`。
 
 不带选项时，该命令的行为与计划检查相同；**<Terminology title="按计划自动检查，启用前一直关闭" to="/docs/reference/terminology#running-checks">启用计划更新</Terminology>** 关闭时会报告<Terminology title="因计划更新已关闭而跳过的计划检查" to="/docs/reference/terminology#run-outcomes">已禁用</Terminology>。
 
@@ -41,10 +43,11 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 | `--migrate-legacy`        | 立即将<Terminology title="1.x 版本：由 Cron 软件包运行的 update.php 脚本" to="/docs/reference/terminology#package-origins">旧版更新器</Terminology>迁移到软件包中并打印每个步骤，不运行前缀检查。迁移报告了警告时以 `2` 退出。 |
 | `--check-updates`         | 在 GitHub 上检查最新的软件包版本，并将结果保存到 `/cf/conf/ipv6-prefix-updater/updates.json`。[更新](/docs/reference/updates)介绍了该检查。                                                           |
 | `--no-notice`             | 使 `--check-updates` 不创建更新通知，并将最新版本记录为已通知。仅可与 `--check-updates` 一起使用。                                                                                                    |
+| `--page-load`             | 在打开“关于”选项卡时运行 `--check-updates`，不创建通知，也不将版本记为已通知；如果其他检查或安装持有发布锁，则立即跳过。仅可与 `--check-updates` 一起使用，且不能与 `--no-notice` 同时使用。                                               |
 | `--self-update`           | 下载、验证并安装最新版本，并将进度记录到 `/cf/conf/ipv6-prefix-updater/update-status.json`。                                                                                                 |
 | `--help`                  | 打印用法行和更新选项行，并以 `0` 退出。这两行都不列出 `--help` 本身。                                                                                                                              |
 
-任何其他选项都会向标准错误输出 `未知选项：<option>` 并以 `64` 退出。将 `--accept-current-prefix` 与 `--dry-run` 组合使用同样会以 `64` 退出；将 `--check-updates` 与 `--self-update` 组合使用，或将二者之一与任何前缀选项组合使用，也是如此。不与 `--check-updates` 一起使用 `--no-notice` 时同样会以 `64` 退出。
+任何其他选项都会向标准错误输出 `未知选项：<option>` 并以 `64` 退出。将 `--accept-current-prefix` 与 `--dry-run` 组合使用同样会以 `64` 退出；将 `--check-updates` 与 `--self-update` 组合使用，或将二者之一与任何前缀选项组合使用，也是如此。不与 `--check-updates` 一起使用 `--no-notice` 或 `--page-load`，或同时使用这两个参数时，同样会以 `64` 退出。
 
 ## 退出码 \{#exit-codes}
 
@@ -100,9 +103,10 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 | `/cf/conf/ipv6-prefix-updater/state.json`                            | <Terminology title="保存每条基线的文件，重装后依然保留" to="/docs/reference/terminology#running-checks">软件包状态</Terminology>。其目录权限为 `0700`，文件权限为 `0600`，每次写入都会以原子方式替换该文件，并且在重启、启用 RAM 磁盘和移除软件包后都会保留。 |
 | `/cf/conf/ipv6-prefix-updater/updates.json`                          | 最近一次版本检查：检查时间、最新版本、版本链接、发布时间、通知状态和上次错误。                                                                                                                                            |
 | `/cf/conf/ipv6-prefix-updater/update-status.json`                    | 最近一次自我更新的进度。                                                                                                                                                                       |
+| `/cf/conf/ipv6-prefix-updater/page-recheck.json`                     | “关于”选项卡上次在打开时启动检查的时间，用于让页面加载在两次尝试之间等待 15 分钟。                                                                                                                                       |
 | `/cf/conf/ipv6-prefix-updater/backups/`                              | **备份** 选项卡中的副本，每份包含一个 `<id>.xml` 配置文件和一个 `<id>.json` 描述文件，权限均为 `0600`。                                                                                                             |
 | `/var/run/ipv6-prefix-updater.lock`                                  | <Terminology title="确保两次检查不会同时运行" to="/docs/reference/terminology#running-checks">运行锁</Terminology>，通过非阻塞的 `flock` 持有，并记录正在运行的进程 ID。它在两次运行之间保留在磁盘上。                                |
-| `/var/run/ipv6-prefix-updater-release.lock`                          | 更新检查和自更新使用的发布锁，通过 `flock` 持有。发布操作最多等待 30 秒来获取该锁，锁文件会在操作之间保留在磁盘上。                                                                                                                   |
+| `/var/run/ipv6-prefix-updater-release.lock`                          | 更新检查和自更新使用的发布锁，通过 `flock` 持有，锁文件会在操作之间保留在磁盘上。发布操作最多等待 30 秒来获取该锁，而打开“关于”选项卡时的检查会立即跳过。                                                                                               |
 
 ## 软件包状态格式 \{#package-state-format}
 

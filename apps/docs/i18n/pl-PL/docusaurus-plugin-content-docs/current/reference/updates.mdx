@@ -33,6 +33,18 @@ Losowy harmonogram jest zapisywany w konfiguracji pfSense, więc zapisanie ustaw
 
 Ręczne sprawdzenie na karcie Informacje może działać podczas aktualizacji prefiksu. Nie tworzy powiadomienia i zapisuje wyświetloną wersję jako już ogłoszoną, więc późniejsze zaplanowane sprawdzenie nie ogłosi jej ponownie.
 
+Gdy zapisane sprawdzenie jest starsze niż godzina, otwarcie karty Informacje sprawdza GitHub przed załadowaniem strony, więc nowsze wydanie pojawia się bez czekania na następne zaplanowane sprawdzenie. To sprawdzenie czeka najwyżej około 10 sekund i nie tworzy powiadomienia.
+
+W przeciwieństwie do **Sprawdź teraz** nie zapisuje wersji jako zobaczonej, więc następne zaplanowane sprawdzenie nadal utworzy dla niej powiadomienie i ewentualne powiadomienie zdalne. Jeśli sprawdzenie zostanie przerwane po około 10 sekundach albo inne sprawdzenie lub instalacja już trwa, karta odczeka 15 minut przed kolejnym sprawdzeniem.
+
+Jeśli żądanie do GitHuba się nie powiedzie, w tym gdy GitHub odpowiada dłużej niż 6 sekund, ten błąd zapisuje się jako ostatnie sprawdzenie, więc karta czeka godzinę. W obu przypadkach strona i tak otworzy się bez błędu, a zapisany błąd pojawi się przy następnym załadowaniu.
+
+Sprawdzenie jest pomijane, gdy trwa samoaktualizacja lub zakończyła się mniej niż godzinę temu, a także gdy sprawdzanie aktualizacji ustawiono na **Nigdy**. Uruchamia się też tylko wtedy, gdy przeglądarka zgłasza, że karta została otwarta z samego pfSense albo z wpisanego adresu lub zakładki, więc link lub obrazek na innej stronie nie może go wywołać. Przeglądarki, które nie wysyłają tej informacji, pomijają sprawdzenie; **Sprawdź teraz** i zaplanowane sprawdzenie nadal w nich działają.
+
+Jeśli samoaktualizacja przerwie się w trakcie, na przykład po ponownym uruchomieniu, karta Informacje znów pokaże **Sprawdź teraz**, gdy instalacja przez minutę nie zrobi postępu, nawet gdy sprawdzanie aktualizacji ustawiono na **Nigdy**. Pokazuje też „Aktualizacja została przerwana przed zakończeniem.” zamiast ostatniego komunikatu o postępie.
+
+Kliknięcie **Sprawdź teraz**, następne zaplanowane sprawdzenie lub sprawdzenie przy otwarciu karty Informacje rozstrzyga przerwaną aktualizację. Liczy się ona jako udana, gdy pfSense już zgłasza nową wersję, a w przeciwnym razie jako nieudana. Po niepowodzeniu znów pojawia się **Zaktualizuj do**, aby można było spróbować ponownie.
+
 ## Cele sieciowe \{#network-destinations}
 
 Sprawdzenie lub aktualizacja może łączyć się z tymi hostami obsługiwanymi przez GitHub:

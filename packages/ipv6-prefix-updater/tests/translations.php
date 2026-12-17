@@ -168,7 +168,9 @@ $requiredUpdateKeys = [
     'update_waiting_for_task',
     'update_task_still_running',
     'update_status_succeeded',
+    'update_status_stopped',
     'update_status_verifying',
+    'update_notice_mode_conflict',
     'update_checksum_missing',
     'update_signature_missing',
     'update_signature_invalid',
@@ -193,8 +195,14 @@ foreach ($expectedLocales as $locale) {
     );
     assertTranslationSame(
         true,
-        str_contains($updateMessagesByLocale[$locale]['update_usage'], '--no-notice'),
-        sprintf('Locale %s must list --no-notice in the update usage text.', $locale),
+        str_contains($updateMessagesByLocale[$locale]['update_usage'], '--no-notice | --page-load'),
+        sprintf('Locale %s must list --no-notice and --page-load in the update usage text.', $locale),
+    );
+    assertTranslationSame(
+        true,
+        str_contains($updateMessagesByLocale[$locale]['update_notice_mode_conflict'] ?? '', '--no-notice')
+            && str_contains($updateMessagesByLocale[$locale]['update_notice_mode_conflict'] ?? '', '--page-load'),
+        sprintf('Locale %s must name --no-notice and --page-load in their conflict message.', $locale),
     );
 
     if ($locale === 'en_US') {

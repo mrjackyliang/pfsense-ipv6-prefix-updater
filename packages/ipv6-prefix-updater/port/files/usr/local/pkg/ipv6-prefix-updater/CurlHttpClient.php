@@ -34,8 +34,9 @@ final class CurlHttpClient implements HttpClient
     /**
      * Sends one GET request and returns the whole response body.
      *
-     * @param string       $url     - Request URL.
-     * @param list<string> $headers - Request header lines.
+     * @param string       $url            - Request URL.
+     * @param list<string> $headers        - Request header lines.
+     * @param int|null     $timeoutSeconds - Time limit in seconds, or null for the default.
      *
      * @return array{initialized: bool, status: int, body: string|false, error: string}
      *
@@ -43,7 +44,7 @@ final class CurlHttpClient implements HttpClient
      *
      * @since 2.1.5
      */
-    public function get(string $url, array $headers): array
+    public function get(string $url, array $headers, ?int $timeoutSeconds = null): array
     {
         $curlHandle = curl_init($url);
 
@@ -56,10 +57,16 @@ final class CurlHttpClient implements HttpClient
             ];
         }
 
-        $this->configureCurl($curlHandle, $url, [
+        $requestOptions = [
             CURLOPT_HTTPHEADER => $headers,
             CURLOPT_RETURNTRANSFER => true,
-        ]);
+        ];
+
+        if ($timeoutSeconds !== null) {
+            $requestOptions[CURLOPT_TIMEOUT] = $timeoutSeconds;
+        }
+
+        $this->configureCurl($curlHandle, $url, $requestOptions);
 
         $response = curl_exec($curlHandle);
         $statusCode = (int) curl_getinfo($curlHandle, CURLINFO_RESPONSE_CODE);

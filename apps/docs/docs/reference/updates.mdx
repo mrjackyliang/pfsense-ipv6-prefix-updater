@@ -33,6 +33,18 @@ The random schedule is stored in the pfSense configuration, so saving settings o
 
 A manual About-tab check can run while a prefix update is active. It files no notice and records the displayed version as already announced, so a later scheduled check does not announce it again.
 
+When the saved check is more than an hour old, opening the About tab checks GitHub before the page loads, so a newer release shows up without waiting for the next scheduled check. This check waits about 10 seconds at most and files no notice.
+
+Unlike **Check Now**, it does not record the version as seen, so the next scheduled check still raises the bell notice and any remote notification for it. If the check is stopped after about 10 seconds, or another check or install is already running, the tab waits 15 minutes before checking again.
+
+If the request to GitHub fails, including when GitHub takes more than 6 seconds to answer, that error is saved as the latest check, so the tab waits an hour. Either way, the page still opens without an error, and a saved failure shows on the next load.
+
+The check is skipped while a self-update is running or finished less than an hour ago, and when update checks are set to **Never**. It also runs only when the browser reports that the tab was opened from pfSense itself or from a typed address or bookmark, so a link or image on another site can't start it. Browsers that don't send this report skip the check; **Check Now** and the scheduled check still work there.
+
+If a self-update stops partway, for example after a reboot, the About tab shows **Check Now** again once the install has made no progress for a minute, even when update checks are set to **Never**. It also shows "The update stopped before it finished." instead of the last progress message.
+
+Clicking **Check Now**, the next scheduled check, or the check when the About tab opens clears the stopped update. It counts as succeeded when pfSense already reports the new version, and as failed otherwise. After a failure, **Update to** is offered again so you can retry.
+
 ## Network Destinations
 
 An update check or update can contact these GitHub-operated hosts:

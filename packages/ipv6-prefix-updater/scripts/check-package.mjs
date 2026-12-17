@@ -466,8 +466,12 @@ if (releaseLockPosition === -1
 }
 
 if (commandLineEntryPoint.includes('case \'--no-notice\':') === false
-  || commandLineEntryPoint.includes('$updateManager->check($remoteNotifications, $fileNotice)') === false) {
-  throw new Error('The update command must pass the manual notice choice into release checks.');
+  || commandLineEntryPoint.includes('case \'--page-load\':') === false
+  || commandLineEntryPoint.includes('$updateManager->check($remoteNotifications, $fileNotice, $markNotified)') === false
+  || commandLineEntryPoint.includes('$noNotice === false && $pageLoad === false,') === false
+  || commandLineEntryPoint.includes('releaseLockTimeoutSeconds: UpdateManager::releaseLockWaitSeconds($pageLoad)') === false
+  || commandLineEntryPoint.includes('markNotified: $pageLoad === false') === false) {
+  throw new Error('The update command must pass the notice and page-load choices into release checks.');
 }
 
 if (commandLineEntryPoint.includes('case \'--check-updates\':') === false
@@ -674,6 +678,53 @@ for (const aboutPageMarker of [
   'name="check_updates"',
   'name="self_update"',
   'PackagePaths::MANUAL_UPDATE_CHECK_COMMAND',
+  'PackagePaths::PAGE_LOAD_UPDATE_CHECK_COMMAND',
+  'UpdateManager::recordRecheckAttempt($recheckNow)',
+  'if ($recheckAttemptSaved) {',
+  [
+    '$updateActionsNow = time();',
+    '$updateActions = UpdateManager::updateActions($updateStatus, $updateAvailable, $releaseLockFree, $updateActionsNow);',
+  ].join('\n'),
+  [
+    '$updateStatus = UpdateManager::statusForDisplay($updateStatus, $releaseLockFree, $updateActionsNow);',
+    '$updateJobState = is_array($updateStatus) ? ($updateStatus[\'state\'] ?? null) : null;',
+    '$updateJobMessage = is_array($updateStatus) ? ($updateStatus[\'message\'] ?? null) : null;',
+    '$updateJobRunning = $updateJobState === \'running\';',
+  ].join('\n'),
+  [
+    '$updateBarTone = match (true) {',
+    '    $updateJobState === \'failed\' => \'is-error\',',
+    '    $updateJobRunning => \'is-running\',',
+    '    $updateJobState === \'succeeded\' => \'is-success\',',
+    '    is_string($updateError) && $updateError !== \'\' => \'is-error\',',
+    '    $updateAvailable => \'is-success\',',
+  ].join('\n'),
+  [
+    '    header(\'Content-Type: application/json; charset=UTF-8\');',
+    '    header(\'Cache-Control: no-store\');',
+    '    header(\'X-Content-Type-Options: nosniff\');',
+  ].join('\n'),
+  '$requestFetchSite = $_SERVER[\'HTTP_SEC_FETCH_SITE\'] ?? null;',
+  [
+    '        requestMethod: $requestMethod,',
+    '        fetchSite: $requestFetchSite,',
+  ].join('\n'),
+  '$recheckLastAttemptAt = UpdateManager::readRecheckAttempt();',
+  '        lastAttemptAt: $recheckLastAttemptAt,',
+  '<?php if ($updateActions[\'updateTo\'] && is_string($latestVersion)): ?>',
+  '<?php elseif ($updateActions[\'checkNow\']): ?>',
+  [
+    'if ($updateJobRunning) {',
+    '    $releaseLockFree = UpdateManager::isReleaseLockFree();',
+    '}',
+  ].join('\n'),
+  [
+    '        if (($statusResponse[\'state\'] ?? null) === \'running\') {',
+    '            $statusReleaseLockFree = UpdateManager::isReleaseLockFree();',
+    '            $statusNow = time();',
+    '            $statusResponse = UpdateManager::statusForDisplay($statusResponse, $statusReleaseLockFree, $statusNow);',
+    '        }',
+  ].join('\n'),
   'Translator::translate(\'release_operation_running\')',
   'mwexec_bg(PackagePaths::SELF_UPDATE_COMMAND)',
   'UpdateManager::queueSelfUpdate(',
@@ -683,6 +734,34 @@ for (const aboutPageMarker of [
   if (aboutPage.includes(aboutPageMarker) === false) {
     throw new Error(`The About page is missing required content: ${aboutPageMarker}`);
   }
+}
+
+if (aboutPage.includes('new FileLock(') === true) {
+  throw new Error('The About page must check the release lock through UpdateManager::isReleaseLockFree().');
+}
+
+if (aboutPage.includes('lastAttemptAt: UpdateManager::readRecheckAttempt()') === true) {
+  throw new Error('The About page must read the last recheck attempt before passing it into shouldRecheckOnLoad().');
+}
+
+if (aboutPage.indexOf('UpdateManager::updateActions(') > aboutPage.indexOf('UpdateManager::statusForDisplay($updateStatus')) {
+  throw new Error('The About page must decide the update buttons before it shows a stopped install as stopped.');
+}
+
+if (aboutPage.indexOf('UpdateManager::statusForDisplay($updateStatus') > aboutPage.indexOf('$updateBarTone = match (true)')) {
+  throw new Error('The About page must pick the bar tone from the status it shows.');
+}
+
+if (aboutPage.indexOf('UpdateManager::statusForDisplay($statusResponse') > aboutPage.indexOf('$updateActionError = null;')) {
+  throw new Error('The About page status poll must report a stopped install as stopped.');
+}
+
+if (aboutPage.indexOf('UpdateManager::recordRecheckAttempt($recheckNow)') > aboutPage.indexOf('exec($recheckCommand')) {
+  throw new Error('The About page must save the recheck attempt time before it runs the recheck.');
+}
+
+if (aboutPage.indexOf('if ($recheckAttemptSaved) {') > aboutPage.indexOf('exec($recheckCommand')) {
+  throw new Error('The About page must run the recheck only after it saved the attempt time.');
 }
 
 /**
@@ -706,6 +785,17 @@ const updateManagerSource = await readFile(
   ),
   'utf-8',
 );
+
+if (updateManagerSource.includes('public static function isReleaseLockFree(string $path = PackagePaths::RELEASE_LOCK_FILE): bool') === false
+  || updateManagerSource.includes('$releaseLockFree = $releaseLockProbe->acquire(0);') === false
+  || updateManagerSource.indexOf('$releaseLockFree = $releaseLockProbe->acquire(0);') > updateManagerSource.indexOf('$releaseLockProbe->release();')) {
+  throw new Error('UpdateManager must check the release lock without waiting and release the probe afterward.');
+}
+
+if (updateManagerSource.includes('public static function isTrustedFetchSite(?string $fetchSite): bool') === false
+  || updateManagerSource.includes('&& self::isTrustedFetchSite($fetchSite)') === false) {
+  throw new Error('UpdateManager must check Sec-Fetch-Site before allowing a page-load recheck.');
+}
 
 /**
  * Check Package - HTTP Client Source.

@@ -8,6 +8,7 @@ use JsonException;
 use RuntimeException;
 use Throwable;
 
+require_once(__DIR__ . '/FileLock.php');
 require_once(__DIR__ . '/GitHubReleaseSource.php');
 require_once(__DIR__ . '/PackagePaths.php');
 require_once(__DIR__ . '/PfSenseAdapter.php');
@@ -45,6 +46,27 @@ final class UpdateManager
 
     /** About page linked by the pfSense bell notice. @since 2.1.0 */
     public const ABOUT_PAGE = '/ipv6-prefix-updater-about.php';
+
+    /** Oldest saved check the About tab shows without rechecking. @since 2.1.10 */
+    public const RECHECK_MAX_AGE_SECONDS = 3600;
+
+    /** Longest the About tab waits for its recheck before it shows the saved state. @since 2.1.10 */
+    public const RECHECK_TIMEOUT_SECONDS = 10;
+
+    /** Wait after a page-load recheck before the About tab tries again. @since 2.1.10 */
+    public const RECHECK_RETRY_SECONDS = 900;
+
+    /** Longest a scheduled check or Check Now waits for another check or install. @since 2.1.10 */
+    public const RELEASE_LOCK_WAIT_SECONDS = 30;
+
+    /** Time without progress after which a running status counts as a stopped install. @since 2.1.10 */
+    public const STALE_RUNNING_STATUS_SECONDS = 2 * self::RELEASE_LOCK_WAIT_SECONDS;
+
+    /** Age after which a temp file left by an interrupted write is removed. @since 2.1.10 */
+    public const TEMPORARY_FILE_MAX_AGE_SECONDS = 3600;
+
+    /** Longest one release lookup may take, kept under the About tab recheck limit. @since 2.1.10 */
+    public const RELEASE_METADATA_TIMEOUT_SECONDS = GitHubReleaseSource::RELEASE_METADATA_TIMEOUT_SECONDS;
 
     /** Largest accepted package release asset in bytes. @since 2.1.0 */
     private const PACKAGE_DOWNLOAD_LIMIT = 64 * 1024 * 1024;
@@ -118,6 +140,7 @@ final class UpdateManager
      *
      * @param bool $remoteNotifications - Whether pfSense may notify remote channels.
      * @param bool $fileNotice          - Whether to file a new-version notice.
+     * @param bool $markNotified        - Whether a check that files no notice records the release as seen.
      *
      * @return array
      *
@@ -125,7 +148,7 @@ final class UpdateManager
      *
      * @since 2.1.3
      */
-    public function check(bool $remoteNotifications, bool $fileNotice): array
+    public function check(bool $remoteNotifications, bool $fileNotice, bool $markNotified = true): array
     {
         $this->clearStatus();
 
@@ -164,6 +187,7 @@ final class UpdateManager
                 $release['version'],
                 $remoteNotifications,
                 $fileNotice,
+                $markNotified,
             );
 
             self::writeJsonAtomically($this->updatesFile, $state);
@@ -394,6 +418,321 @@ final class UpdateManager
         $normalizedLatestVersion = self::normalizeVersion($latestVersion);
 
         return version_compare($normalizedLatestVersion, $normalizedInstalledVersion, '>');
+    }
+
+    /**
+     * Decides whether the saved check time is too old to offer a release.
+     *
+     * A missing, unreadable, or future time counts as stale, so a clock
+     * correction cannot keep an old release on the About tab.
+     *
+     * @param string|null $checkedAt - Saved check time.
+     * @param int         $now       - Current Unix timestamp.
+     *
+     * @return bool
+     *
+     * @since 2.1.10
+     */
+    public static function isCheckStale(?string $checkedAt, int $now): bool
+    {
+        return self::isOlderThan($checkedAt, $now, self::RECHECK_MAX_AGE_SECONDS);
+    }
+
+    /**
+     * Decides whether the browser says the request came from this page or the user.
+     *
+     * The page-load recheck changes saved state on a GET, so a link or image on
+     * another site must not start it. A browser that sends no Sec-Fetch-Site
+     * header gets no page-load recheck; Check Now and the scheduled check still
+     * work there.
+     *
+     * @param string|null $fetchSite - Sec-Fetch-Site request header.
+     *
+     * @return bool
+     *
+     * @since 2.1.10
+     */
+    public static function isTrustedFetchSite(?string $fetchSite): bool
+    {
+        return $fetchSite === 'same-origin' || $fetchSite === 'none';
+    }
+
+    /**
+     * Decides whether opening the About tab rechecks GitHub first.
+     *
+     * Only a plain page load opened from this page or by the user rechecks,
+     * and only when the saved check is stale, update checks are on, no recent
+     * self-update result would be cleared, and the last page-load attempt is
+     * older than the retry wait.
+     *
+     * @param bool        $updatesAvailable - Whether this package has GitHub update checks.
+     * @param string      $requestMethod    - HTTP request method.
+     * @param string|null $fetchSite        - Sec-Fetch-Site request header.
+     * @param string|null $actionError      - Error from an update action on this request.
+     * @param array|null  $status           - Saved self-update status.
+     * @param string      $checkFrequency   - Configured update check frequency.
+     * @param string|null $checkedAt        - Saved check time.
+     * @param string|null $lastAttemptAt    - Start time of the last page-load recheck.
+     * @param int         $now              - Current Unix timestamp.
+     *
+     * @return bool
+     *
+     * @since 2.1.10
+     */
+    public static function shouldRecheckOnLoad(
+        bool $updatesAvailable,
+        string $requestMethod,
+        ?string $fetchSite,
+        ?string $actionError,
+        ?array $status,
+        string $checkFrequency,
+        ?string $checkedAt,
+        ?string $lastAttemptAt,
+        int $now,
+    ): bool {
+        return $updatesAvailable
+            && $requestMethod === 'GET'
+            && self::isTrustedFetchSite($fetchSite)
+            && $actionError === null
+            && self::statusAllowsRecheck($status, $now)
+            && $checkFrequency !== 'never'
+            && self::isCheckStale($checkedAt, $now)
+            && self::isOlderThan($lastAttemptAt, $now, self::RECHECK_RETRY_SECONDS);
+    }
+
+    /**
+     * Returns how long an update check waits for the release lock.
+     *
+     * A page-load check gives up at once, so the About tab never waits behind
+     * another check or install.
+     *
+     * @param bool $pageLoad - Whether the About tab started the check when it opened.
+     *
+     * @return int
+     *
+     * @since 2.1.10
+     */
+    public static function releaseLockWaitSeconds(bool $pageLoad): int
+    {
+        return $pageLoad ? 0 : self::RELEASE_LOCK_WAIT_SECONDS;
+    }
+
+    /**
+     * Checks without waiting whether any check or install holds the release lock.
+     *
+     * A live install that is slow or waiting for the prefix update still holds
+     * the lock, so the About tab and its status poll use this to tell it apart
+     * from an install that stopped. A lock that cannot be opened counts as
+     * held, so a live install is never shown as stopped.
+     *
+     * @param string $path - Release lock path.
+     *
+     * @return bool
+     *
+     * @since 2.1.10
+     */
+    public static function isReleaseLockFree(string $path = PackagePaths::RELEASE_LOCK_FILE): bool
+    {
+        $releaseLockProbe = new FileLock($path);
+
+        try {
+            $releaseLockFree = $releaseLockProbe->acquire(0);
+        } catch (Throwable) {
+            $releaseLockFree = false;
+        }
+
+        $releaseLockProbe->release();
+
+        return $releaseLockFree;
+    }
+
+    /**
+     * Saves the start time of a page-load recheck before it runs.
+     *
+     * The time is saved whatever the check's result, so a check that fails or
+     * is stopped still makes the next page loads wait.
+     *
+     * @param int    $now  - Current Unix timestamp.
+     * @param string $path - Attempt file path.
+     *
+     * @return void
+     *
+     * @throws RuntimeException When the attempt file cannot be written.
+     *
+     * @since 2.1.10
+     */
+    public static function recordRecheckAttempt(int $now, string $path = PackagePaths::RECHECK_ATTEMPT_FILE): void
+    {
+        self::writeJsonAtomically($path, [
+            'attempted_at' => gmdate(DATE_ATOM, $now),
+        ]);
+    }
+
+    /**
+     * Reads the start time of the last page-load recheck.
+     *
+     * A missing or unreadable file counts as no attempt.
+     *
+     * @param string $path - Attempt file path.
+     *
+     * @return string|null
+     *
+     * @since 2.1.10
+     */
+    public static function readRecheckAttempt(string $path = PackagePaths::RECHECK_ATTEMPT_FILE): ?string
+    {
+        if (is_readable($path) === false) {
+            return null;
+        }
+
+        try {
+            $attempt = self::readJsonObject($path, Translator::translate('update_state_unreadable'));
+        } catch (RuntimeException) {
+            return null;
+        }
+
+        $attemptedAt = $attempt['attempted_at'] ?? null;
+
+        return is_string($attemptedAt) && $attemptedAt !== '' ? $attemptedAt : null;
+    }
+
+    /**
+     * Reads the About tab state again after its page-load recheck.
+     *
+     * The check may remove or settle the self-update status even when it then
+     * fails, so the status is always read again. Only a successful check
+     * replaces the state.
+     *
+     * @param int         $returnCode       - Exit code of the recheck command.
+     * @param array       $previousState    - Update-check state read before the recheck.
+     * @param string      $updatesFile      - Updates file path.
+     * @param string      $statusFile       - Status file path.
+     * @param string|null $installedVersion - Installed version, or null to read it from pfSense.
+     *
+     * @return array{state: array, status: array|null}
+     *
+     * @since 2.1.10
+     */
+    public static function readStateAfterRecheck(
+        int $returnCode,
+        array $previousState,
+        string $updatesFile = PackagePaths::UPDATES_FILE,
+        string $statusFile = PackagePaths::UPDATE_STATUS_FILE,
+        ?string $installedVersion = null,
+    ): array {
+        $state = $previousState;
+
+        if ($returnCode === 0) {
+            try {
+                $state = self::readUpdatesState($updatesFile);
+            } catch (Throwable) {
+                // The state read before the recheck stays on the page.
+            }
+        }
+
+        try {
+            $status = self::readStatusState($statusFile, $installedVersion);
+        } catch (Throwable) {
+            $status = null;
+        }
+
+        return [
+            'state' => $state,
+            'status' => $status,
+        ];
+    }
+
+    /**
+     * Decides which update buttons the About tab shows.
+     *
+     * A running status shows Check Now only when it saved no progress for a
+     * while and no install holds the release lock, because then the install
+     * stopped partway and that check settles it, even when update checks are
+     * set to Never. A live install that is slow or waiting for the prefix update
+     * still holds the lock, so it shows neither button. Update to stays hidden
+     * for every running status, so a second job cannot overwrite the status of
+     * an install that is still running.
+     *
+     * @param array|null $status          - Saved self-update status.
+     * @param bool       $updateAvailable - Whether a newer release is offered.
+     * @param bool       $releaseLockFree - Whether no check or install holds the release lock.
+     * @param int        $now             - Current Unix timestamp.
+     *
+     * @return array{updateTo: bool, checkNow: bool}
+     *
+     * @since 2.1.10
+     */
+    public static function updateActions(?array $status, bool $updateAvailable, bool $releaseLockFree, int $now): array
+    {
+        $statusState = is_array($status) ? ($status['state'] ?? null) : null;
+
+        if ($statusState === 'running') {
+            return [
+                'updateTo' => false,
+                'checkNow' => self::isStoppedInstall($status, $releaseLockFree, $now),
+            ];
+        }
+
+        $updateTo = $updateAvailable && $statusState !== 'succeeded';
+
+        return [
+            'updateTo' => $updateTo,
+            'checkNow' => $updateTo === false,
+        ];
+    }
+
+    /**
+     * Returns the self-update status that the About tab shows.
+     *
+     * A running status left by a stopped install stays saved until a check
+     * settles it, so without this the page would show a spinner and poll
+     * forever. It uses the same test as Check Now, so a live install that holds
+     * the release lock still shows its progress.
+     *
+     * @param array|null $status          - Saved self-update status.
+     * @param bool       $releaseLockFree - Whether no check or install holds the release lock.
+     * @param int        $now             - Current Unix timestamp.
+     *
+     * @return array|null
+     *
+     * @since 2.1.10
+     */
+    public static function statusForDisplay(?array $status, bool $releaseLockFree, int $now): ?array
+    {
+        if (self::isStoppedInstall($status, $releaseLockFree, $now) === false) {
+            return $status;
+        }
+
+        return [
+            'state' => 'failed',
+            'message' => Translator::translate('update_status_stopped'),
+        ] + $status;
+    }
+
+    /**
+     * Decides whether a running status saved no progress for twice the lock wait.
+     *
+     * A real install holds the release lock for its whole run. Only a job that
+     * was just queued and is still waiting for that lock can be running
+     * without it, so a running status that saved no progress for twice the
+     * lock wait counts as stopped.
+     *
+     * @param array $status - Saved self-update status.
+     * @param int   $now    - Current Unix timestamp.
+     *
+     * @return bool
+     *
+     * @since 2.1.10
+     */
+    public static function isStaleRunningStatus(array $status, int $now): bool
+    {
+        $statusUpdatedAt = $status['updated_at'] ?? $status['started_at'] ?? null;
+
+        return self::isOlderThan(
+            is_string($statusUpdatedAt) ? $statusUpdatedAt : null,
+            $now,
+            self::STALE_RUNNING_STATUS_SECONDS,
+        );
     }
 
     /**
@@ -1048,13 +1387,15 @@ final class UpdateManager
      * Creates or closes the single update notice and records de-duplication state.
      *
      * A release can create only one bell notice. Remote notification delivery follows
-     * the explicit checkbox by inverting it for pfSense's local_only argument.
+     * the explicit checkbox by inverting it for pfSense's local_only argument. A
+     * page-load check records nothing, so the scheduled check still announces it.
      *
      * @param array  $state               - Update state.
      * @param string $installedVersion    - Installed version.
      * @param string $latestVersion       - Latest version.
      * @param bool   $remoteNotifications - Whether remote delivery is enabled.
      * @param bool   $fileNotice          - Whether to file a new-version notice.
+     * @param bool   $markNotified        - Whether a check that files no notice records the release as seen.
      *
      * @return array
      *
@@ -1066,6 +1407,7 @@ final class UpdateManager
         string $latestVersion,
         bool $remoteNotifications,
         bool $fileNotice,
+        bool $markNotified = true,
     ): array {
         if (self::isNewerVersion($installedVersion, $latestVersion) === false) {
             self::platform()->closeNotice(self::NOTICE_ID);
@@ -1074,7 +1416,9 @@ final class UpdateManager
         }
 
         if ($fileNotice === false) {
-            $state['notified_version'] = $latestVersion;
+            if ($markNotified) {
+                $state['notified_version'] = $latestVersion;
+            }
 
             return $state;
         }
@@ -1147,18 +1491,63 @@ final class UpdateManager
     }
 
     /**
-     * Removes a completed background status before a standalone check.
+     * Clears the background status before a standalone check.
+     *
+     * The caller holds the release lock, which a real install keeps for its
+     * whole run. A running status for the version pfSense now reports counts as
+     * succeeded and is removed. Another running status that saved progress
+     * recently stays, because its job may be queued and waiting for that lock.
+     * An older running status was left by a stopped install, so it is saved as
+     * failed. Every other status, including an unreadable file, is removed.
      *
      * @return void
+     *
+     * @throws RuntimeException When a stopped install's status cannot be saved.
      *
      * @since 2.1.0
      * @private
      */
     private function clearStatus(): void
     {
-        if (file_exists($this->statusFile)) {
-            @unlink($this->statusFile);
+        if (file_exists($this->statusFile) === false) {
+            return;
         }
+
+        try {
+            $status = self::readJsonObject($this->statusFile, Translator::translate('update_status_unreadable'));
+        } catch (RuntimeException) {
+            @unlink($this->statusFile);
+
+            return;
+        }
+
+        // An install can finish before its process writes the final status, so a
+        // running status for the installed version settles as succeeded first.
+        $status = self::settleInstalledSelfUpdate($status, $this->statusFile, $this->installedVersion);
+
+        if (($status['state'] ?? null) !== 'running') {
+            @unlink($this->statusFile);
+
+            return;
+        }
+
+        $now = time();
+
+        if (self::isStaleRunningStatus($status, $now) === false) {
+            return;
+        }
+
+        $statusVersion = $status['version'] ?? null;
+        $statusStartedAt = $status['started_at'] ?? null;
+        $finishedAt = gmdate(DATE_ATOM, $now);
+
+        $this->writeStatus(
+            'failed',
+            Translator::translate('update_status_stopped'),
+            is_string($statusVersion) ? $statusVersion : null,
+            is_string($statusStartedAt) ? $statusStartedAt : $finishedAt,
+            $finishedAt,
+        );
     }
 
     /**
@@ -1478,6 +1867,104 @@ final class UpdateManager
     }
 
     /**
+     * Decides whether a saved self-update status lets the About tab recheck.
+     *
+     * An install that saved progress recently blocks the recheck. A running
+     * status that stopped saving progress is allowed, so the check can settle
+     * it; a real install still holds the release lock, so the check skips. A
+     * check removes a finished result, so that result stays visible for one
+     * hour first.
+     *
+     * @param array|null $status - Saved self-update status.
+     * @param int        $now    - Current Unix timestamp.
+     *
+     * @return bool
+     *
+     * @since 2.1.10
+     * @private
+     */
+    private static function statusAllowsRecheck(?array $status, int $now): bool
+    {
+        if ($status === null) {
+            return true;
+        }
+
+        $statusState = $status['state'] ?? null;
+
+        if ($statusState === 'running') {
+            return self::isStaleRunningStatus($status, $now);
+        }
+
+        if ($statusState !== 'succeeded' && $statusState !== 'failed') {
+            return false;
+        }
+
+        $statusFinishedAt = $status['finished_at'] ?? $status['updated_at'] ?? null;
+
+        return self::isCheckStale(is_string($statusFinishedAt) ? $statusFinishedAt : null, $now);
+    }
+
+    /**
+     * Decides whether an install stopped: its status is running, no install
+     * holds the release lock, and it saved no recent progress.
+     *
+     * Check Now and the shown status both use this, so the About tab never
+     * offers Check Now for an install it still shows as running.
+     *
+     * @param array|null $status          - Saved self-update status.
+     * @param bool       $releaseLockFree - Whether no check or install holds the release lock.
+     * @param int        $now             - Current Unix timestamp.
+     *
+     * @return bool
+     *
+     * @since 2.1.10
+     * @private
+     */
+    private static function isStoppedInstall(?array $status, bool $releaseLockFree, int $now): bool
+    {
+        return is_array($status)
+            && ($status['state'] ?? null) === 'running'
+            && $releaseLockFree
+            && self::isStaleRunningStatus($status, $now);
+    }
+
+    /**
+     * Decides whether a saved time is older than the given age.
+     *
+     * A missing, unreadable, or future time counts as old, so a clock
+     * correction cannot block a check.
+     *
+     * A future time also means a backward clock jump can briefly count a just
+     * queued self-update as stopped, so a check may mark it failed until
+     * selfUpdate() writes its running status again.
+     *
+     * @param string|null $savedAt - Saved time.
+     * @param int         $now     - Current Unix timestamp.
+     * @param int         $maxAge  - Largest age in seconds that still counts as recent.
+     *
+     * @return bool
+     *
+     * @since 2.1.10
+     * @private
+     */
+    private static function isOlderThan(?string $savedAt, int $now, int $maxAge): bool
+    {
+        if ($savedAt === null || $savedAt === '') {
+            return true;
+        }
+
+        $savedTimestamp = strtotime($savedAt);
+
+        if ($savedTimestamp === false) {
+            return true;
+        }
+
+        $age = $now - $savedTimestamp;
+
+        return $age < 0 || $age > $maxAge;
+    }
+
+    /**
      * Verifies the downloaded archive's package name and version.
      *
      * @param string $packagePath - Downloaded package path.
@@ -1539,6 +2026,49 @@ final class UpdateManager
     }
 
     /**
+     * Removes temp files that an interrupted write left in one folder.
+     *
+     * Only plain files named like the temp files from writeJsonAtomically and
+     * older than the temp file age are removed. Folders, links, and live files
+     * stay.
+     *
+     * @param string $directory - Folder that holds the update files.
+     * @param int    $now       - Current Unix timestamp.
+     *
+     * @return void
+     *
+     * @since 2.1.10
+     * @private
+     */
+    private static function removeStaleTemporaryFiles(string $directory, int $now): void
+    {
+        $entries = @scandir($directory);
+
+        if ($entries === false) {
+            return;
+        }
+
+        foreach ($entries as $entry) {
+            if (preg_match('/^\.update-[A-Za-z0-9]{6,}$/', $entry) !== 1) {
+                continue;
+            }
+
+            $entryPath = $directory . '/' . $entry;
+            $entryStat = @lstat($entryPath);
+
+            if (
+                $entryStat === false
+                || ($entryStat['mode'] & 0170000) !== 0100000
+                || $now - $entryStat['mtime'] <= self::TEMPORARY_FILE_MAX_AGE_SECONDS
+            ) {
+                continue;
+            }
+
+            @unlink($entryPath);
+        }
+    }
+
+    /**
      * Replaces one JSON file atomically with private permissions.
      *
      * @param string $path - Destination path.
@@ -1560,6 +2090,8 @@ final class UpdateManager
         }
 
         @chmod($directory, 0700);
+
+        self::removeStaleTemporaryFiles($directory, time());
 
         $temporaryPath = tempnam($directory, '.update-');
 

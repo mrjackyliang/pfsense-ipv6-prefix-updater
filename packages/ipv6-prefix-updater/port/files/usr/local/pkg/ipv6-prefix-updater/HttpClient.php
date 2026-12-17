@@ -19,15 +19,17 @@ interface HttpClient
      *
      * A false body means the transfer itself failed, and the error then describes
      * the transport failure. Initialized is false when no request could be started.
+     * A null timeout keeps the transport's default time limit.
      *
-     * @param string       $url     - Request URL.
-     * @param list<string> $headers - Request header lines.
+     * @param string       $url            - Request URL.
+     * @param list<string> $headers        - Request header lines.
+     * @param int|null     $timeoutSeconds - Time limit in seconds, or null for the default.
      *
      * @return array{initialized: bool, status: int, body: string|false, error: string}
      *
      * @since 2.1.5
      */
-    public function get(string $url, array $headers): array;
+    public function get(string $url, array $headers, ?int $timeoutSeconds = null): array;
 
     /**
      * Streams one GET response into an open file, stopping past a byte limit.

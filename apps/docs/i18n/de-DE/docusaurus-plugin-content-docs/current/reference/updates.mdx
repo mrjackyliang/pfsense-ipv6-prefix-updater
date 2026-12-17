@@ -33,6 +33,18 @@ Der zufällige Zeitplan wird in der pfSense-Konfiguration gespeichert, daher ver
 
 Eine manuelle Prüfung auf der Registerkarte Über kann während einer Präfixaktualisierung ausgeführt werden. Sie erstellt keinen Hinweis und speichert die angezeigte Version als bereits angekündigt, sodass eine spätere geplante Prüfung sie nicht erneut ankündigt.
 
+Ist die gespeicherte Prüfung älter als eine Stunde, prüft das Öffnen der Registerkarte Über GitHub, bevor die Seite lädt, sodass ein neueres Release erscheint, ohne auf die nächste geplante Prüfung zu warten. Diese Prüfung wartet höchstens etwa 10 Sekunden und erstellt keinen Hinweis.
+
+Anders als **Jetzt prüfen** vermerkt sie die Version nicht als gesehen, daher erstellt die nächste geplante Prüfung dafür weiterhin den Hinweis und gegebenenfalls die Fernbenachrichtigung. Wird die Prüfung nach etwa 10 Sekunden abgebrochen oder läuft bereits eine andere Prüfung oder Installation, wartet die Registerkarte 15 Minuten bis zur nächsten Prüfung.
+
+Schlägt die Anfrage an GitHub fehl – auch wenn GitHub länger als 6 Sekunden für eine Antwort braucht –, wird dieser Fehler als letzte Prüfung gespeichert, sodass die Registerkarte eine Stunde wartet. In beiden Fällen öffnet sich die Seite ohne Fehlermeldung, und ein gespeicherter Fehler erscheint beim nächsten Laden.
+
+Die Prüfung entfällt, solange eine Selbstaktualisierung läuft oder vor weniger als einer Stunde abgeschlossen wurde und wenn die Aktualisierungsprüfungen auf **Nie** stehen. Sie läuft außerdem nur, wenn der Browser meldet, dass die Registerkarte direkt aus pfSense heraus oder über eine eingegebene Adresse oder ein Lesezeichen geöffnet wurde, sodass ein Link oder Bild auf einer anderen Website sie nicht auslösen kann. Browser, die diese Angabe nicht senden, überspringen die Prüfung; **Jetzt prüfen** und die geplante Prüfung funktionieren dort weiterhin.
+
+Bricht eine Selbstaktualisierung mittendrin ab, etwa nach einem Neustart, zeigt die Registerkarte Über wieder **Jetzt prüfen**, sobald die Installation eine Minute lang keinen Fortschritt gemacht hat, auch wenn die Aktualisierungsprüfungen auf **Nie** stehen. Außerdem zeigt sie „Die Aktualisierung wurde vor dem Abschluss beendet.“ statt der letzten Fortschrittsmeldung.
+
+Ein Klick auf **Jetzt prüfen**, die nächste geplante Prüfung oder die Prüfung beim Öffnen der Registerkarte Über schließt die abgebrochene Aktualisierung ab. Sie gilt als erfolgreich, wenn pfSense die neue Version bereits meldet, andernfalls als fehlgeschlagen. Nach einem Fehlschlag wird **Auf _Version_ aktualisieren** wieder angeboten, damit Sie es erneut versuchen können.
+
 ## Netzwerkziele \{#network-destinations}
 
 Eine Aktualisierungsprüfung oder Aktualisierung kann diese von GitHub betriebenen Hosts kontaktieren:

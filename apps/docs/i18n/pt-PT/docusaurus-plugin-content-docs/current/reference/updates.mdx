@@ -33,6 +33,18 @@ A agenda aleatória fica guardada na configuração do pfSense, pelo que guardar
 
 Uma verificação manual no separador Sobre pode ser executada enquanto decorre uma atualização do prefixo. Não cria um aviso e regista a versão apresentada como já anunciada, pelo que uma verificação agendada posterior não volta a anunciá-la.
 
+Quando a verificação guardada tem mais de uma hora, abrir o separador Sobre verifica o GitHub antes de a página carregar, pelo que uma release mais recente aparece sem esperar pela próxima verificação agendada. Esta verificação aguarda, no máximo, cerca de 10 segundos e não cria um aviso.
+
+Ao contrário de **Verificar agora**, não regista a versão como vista, pelo que a próxima verificação agendada continua a criar o aviso e qualquer notificação remota para ela. Se a verificação for interrompida após cerca de 10 segundos, ou se outra verificação ou instalação já estiver em curso, o separador aguarda 15 minutos antes de voltar a verificar.
+
+Se o pedido ao GitHub falhar, incluindo quando o GitHub demora mais de 6 segundos a responder, esse erro é guardado como a última verificação, pelo que o separador aguarda uma hora. Em qualquer dos casos, a página abre na mesma sem erro, e uma falha guardada aparece no carregamento seguinte.
+
+A verificação é ignorada enquanto decorre uma autoatualização ou se esta terminou há menos de uma hora, e quando as verificações de atualizações estão definidas como **Nunca**. Também só é executada quando o navegador indica que o separador foi aberto a partir do próprio pfSense ou de um endereço digitado ou marcador, para que uma ligação ou imagem noutro site não a possa iniciar. Os navegadores que não enviam essa indicação ignoram a verificação; **Verificar agora** e a verificação agendada continuam a funcionar neles.
+
+Se uma autoatualização parar a meio, por exemplo após um reinício, o separador Sobre volta a mostrar **Verificar agora** quando a instalação passa um minuto sem avançar, mesmo quando as verificações de atualizações estão definidas como **Nunca**. Mostra também «A atualização parou antes de terminar.» em vez da última mensagem de progresso.
+
+Clicar em **Verificar agora**, a próxima verificação agendada ou a verificação ao abrir o separador Sobre resolve a atualização interrompida. Conta como concluída quando o pfSense já indica a nova versão e, caso contrário, como falhada. Após uma falha, **Atualizar para** volta a ser disponibilizado para poder tentar novamente.
+
 ## Destinos de rede \{#network-destinations}
 
 Uma verificação ou uma atualização pode contactar estes anfitriões operados pelo GitHub:

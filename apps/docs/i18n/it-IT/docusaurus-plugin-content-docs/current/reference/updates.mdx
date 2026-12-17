@@ -33,6 +33,18 @@ La pianificazione casuale viene salvata nella configurazione di pfSense, quindi 
 
 Un controllo manuale dalla scheda Informazioni può essere eseguito mentre è in corso un aggiornamento del prefisso. Non crea segnalazioni e registra la versione visualizzata come già annunciata, quindi un controllo pianificato successivo non la annuncia di nuovo.
 
+Quando il controllo salvato risale a più di un’ora prima, l’apertura della scheda Informazioni controlla GitHub prima di caricare la pagina, così una release più recente compare senza attendere il prossimo controllo pianificato. Questo controllo attende al massimo circa 10 secondi e non crea segnalazioni.
+
+A differenza di **Controlla ora**, non registra la versione come vista, quindi il prossimo controllo pianificato crea comunque la segnalazione e l’eventuale notifica remota. Se il controllo viene interrotto dopo circa 10 secondi, oppure è già in corso un altro controllo o un’installazione, la scheda attende 15 minuti prima di controllare di nuovo.
+
+Se la richiesta a GitHub non riesce, anche quando GitHub impiega più di 6 secondi per rispondere, quell’errore viene salvato come ultimo controllo, quindi la scheda attende un’ora. In entrambi i casi la pagina si apre comunque senza errori, e un errore salvato compare al caricamento successivo.
+
+Il controllo viene saltato mentre è in corso un autoaggiornamento o se è terminato da meno di un’ora, e quando i controlli degli aggiornamenti sono impostati su **Mai**. Inoltre viene eseguito solo quando il browser segnala che la scheda è stata aperta da pfSense stesso oppure da un indirizzo digitato o da un segnalibro, così un link o un’immagine su un altro sito non può avviarlo. I browser che non inviano questa indicazione saltano il controllo; **Controlla ora** e il controllo pianificato funzionano comunque anche lì.
+
+Se un autoaggiornamento si interrompe a metà, per esempio dopo un riavvio, la scheda Informazioni mostra di nuovo **Controlla ora** quando l’installazione non avanza da un minuto, anche quando i controlli degli aggiornamenti sono impostati su **Mai**. Mostra anche «L’aggiornamento si è interrotto prima di terminare.» invece dell’ultimo messaggio di avanzamento.
+
+Fare clic su **Controlla ora**, il successivo controllo pianificato o il controllo all’apertura della scheda Informazioni chiude l’aggiornamento interrotto. Conta come riuscito quando pfSense riporta già la nuova versione, altrimenti come non riuscito. Dopo un errore, **Aggiorna alla versione** viene riproposto così puoi riprovare.
+
 ## Destinazioni di rete \{#network-destinations}
 
 Un controllo degli aggiornamenti o un aggiornamento può contattare questi host gestiti da GitHub:

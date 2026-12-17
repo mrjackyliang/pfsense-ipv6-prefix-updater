@@ -33,6 +33,18 @@ La planification aléatoire est enregistrée dans la configuration de pfSense ; 
 
 Une recherche manuelle depuis l’onglet À propos peut s’exécuter pendant une mise à jour du préfixe. Elle ne crée aucune alerte et enregistre la version affichée comme déjà annoncée, afin qu’une recherche planifiée ultérieure ne l’annonce pas.
 
+Lorsque la recherche enregistrée date de plus d’une heure, l’ouverture de l’onglet À propos interroge GitHub avant l’affichage de la page ; une version plus récente apparaît ainsi sans attendre la prochaine recherche planifiée. Cette recherche attend au maximum une dizaine de secondes et ne crée aucune alerte.
+
+Contrairement à **Vérifier maintenant**, elle n’enregistre pas la version comme vue ; la prochaine recherche planifiée crée donc toujours l’alerte et l’éventuelle notification à distance pour cette version. Si la recherche est interrompue après une dizaine de secondes, ou si une autre recherche ou installation est déjà en cours, l’onglet attend 15 minutes avant de vérifier à nouveau.
+
+Si la requête vers GitHub échoue, y compris lorsque GitHub met plus de 6 secondes à répondre, cette erreur est enregistrée comme dernière recherche, et l’onglet attend une heure. Dans les deux cas, la page s’ouvre quand même sans erreur, et un échec enregistré s’affiche au chargement suivant.
+
+La recherche n’a pas lieu pendant une mise à jour automatique ou moins d’une heure après la fin de celle-ci, ni quand la recherche de mises à jour est réglée sur **Jamais**. Elle ne s’exécute aussi que lorsque le navigateur indique que l’onglet a été ouvert depuis pfSense lui-même, depuis une adresse saisie ou depuis un favori, afin qu’un lien ou une image sur un autre site ne puisse pas la déclencher. Les navigateurs qui n’envoient pas cette information ignorent la recherche ; **Vérifier maintenant** et la recherche planifiée y fonctionnent toujours.
+
+Si une mise à jour automatique s’arrête en cours de route, par exemple après un redémarrage, l’onglet À propos affiche de nouveau **Vérifier maintenant** dès que l’installation n’a plus progressé depuis une minute, même quand la recherche de mises à jour est réglée sur **Jamais**. Il affiche aussi « La mise à jour s’est arrêtée avant la fin. » au lieu du dernier message de progression.
+
+Cliquer sur **Vérifier maintenant**, la prochaine recherche planifiée ou la recherche à l’ouverture de l’onglet À propos règle la mise à jour interrompue. Elle compte comme réussie quand pfSense indique déjà la nouvelle version, et comme échouée sinon. Après un échec, **Mettre à jour vers** est de nouveau proposé pour vous permettre de réessayer.
+
 ## Destinations réseau \{#network-destinations}
 
 Une recherche de mises à jour ou une mise à jour peut contacter ces hôtes exploités par GitHub :

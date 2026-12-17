@@ -42,6 +42,9 @@ final class GitHubReleaseSource implements ReleaseSource
     /** GitHub repository release page prefix accepted for display. @since 2.1.5 */
     public const RELEASE_PAGE_PREFIX = 'https://github.com/mrjackyliang/pfsense-ipv6-prefix-updater/releases/';
 
+    /** Longest one release metadata lookup may take, in seconds; asset downloads keep the transport's default. @since 2.1.10 */
+    public const RELEASE_METADATA_TIMEOUT_SECONDS = 6;
+
     /** User agent sent with every GitHub request. @since 2.1.5 */
     private const USER_AGENT = 'pfSense-pkg-Ipv6PrefixUpdater';
 
@@ -300,10 +303,14 @@ final class GitHubReleaseSource implements ReleaseSource
         string $releaseApi,
         bool $notFoundMeansUnavailable = false,
     ): array {
-        $response = $this->httpClient->get($releaseApi, [
-            'Accept: application/vnd.github+json',
-            'X-GitHub-Api-Version: 2022-11-28',
-        ]);
+        $response = $this->httpClient->get(
+            $releaseApi,
+            [
+                'Accept: application/vnd.github+json',
+                'X-GitHub-Api-Version: 2022-11-28',
+            ],
+            self::RELEASE_METADATA_TIMEOUT_SECONDS,
+        );
 
         if ($response['initialized'] === false) {
             throw new RuntimeException(Translator::translate('update_check_failed_transport'));

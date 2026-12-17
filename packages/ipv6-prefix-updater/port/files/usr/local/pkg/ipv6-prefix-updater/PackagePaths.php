@@ -43,6 +43,13 @@ final class PackagePaths
     public const UPDATE_STATUS_FILE = self::DATA_DIRECTORY . '/update-status.json';
 
     /**
+     * Start time of the About tab's last page-load recheck.
+     *
+     * @since 2.1.10
+     */
+    public const RECHECK_ATTEMPT_FILE = self::DATA_DIRECTORY . '/page-recheck.json';
+
+    /**
      * pfSense package-reinstall flag created during a full configuration restore.
      *
      * Deliberate removal may delete the recovery cron entry, while restore-driven
@@ -99,6 +106,16 @@ final class PackagePaths
      * @since 2.1.3
      */
     public const MANUAL_UPDATE_CHECK_COMMAND = self::UPDATE_CHECK_COMMAND . ' --no-notice';
+
+    /**
+     * Release-check command run by the About tab when the page opens.
+     *
+     * It files no notice, leaves the release unmarked for the scheduled check, and
+     * skips instead of waiting when another check or install holds the release lock.
+     *
+     * @since 2.1.10
+     */
+    public const PAGE_LOAD_UPDATE_CHECK_COMMAND = self::UPDATE_CHECK_COMMAND . ' --page-load';
 
     /**
      * Package command launched in the background by the About tab.

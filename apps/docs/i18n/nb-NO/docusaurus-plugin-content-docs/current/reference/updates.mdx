@@ -33,6 +33,18 @@ Den tilfeldige tidsplanen lagres i pfSense-konfigurasjonen, så den flyttes ikke
 
 En manuell kontroll i Om-fanen kan kjøres mens en prefiksoppdatering pågår. Den oppretter ikke noe varsel og registrerer den viste versjonen som allerede varslet, slik at en senere planlagt kontroll ikke varsler om den på nytt.
 
+Når den lagrede kontrollen er mer enn én time gammel, sjekker Om-fanen GitHub før siden lastes, slik at en nyere utgivelse vises uten å vente på neste planlagte kontroll. Denne kontrollen venter høyst omtrent 10 sekunder og oppretter ikke noe varsel.
+
+I motsetning til **Sjekk nå** registrerer den ikke versjonen som sett, så neste planlagte kontroll oppretter fortsatt varselet og eventuelle eksterne varsler for den. Hvis kontrollen stoppes etter omtrent 10 sekunder, eller en annen kontroll eller installasjon allerede kjører, venter fanen 15 minutter før den sjekker igjen.
+
+Hvis forespørselen til GitHub mislykkes, også når GitHub bruker mer enn 6 sekunder på å svare, lagres den feilen som siste kontroll, så fanen venter én time. Uansett åpnes siden likevel uten feil, og en lagret feil vises ved neste innlasting.
+
+Kontrollen hoppes over mens en selvoppdatering pågår eller ble fullført for mindre enn en time siden, og når oppdateringskontroller er satt til **Aldri**. Den kjører også bare når nettleseren rapporterer at fanen ble åpnet fra pfSense selv, eller fra en inntastet adresse eller et bokmerke, slik at en lenke eller et bilde på et annet nettsted ikke kan starte den. Nettlesere som ikke sender denne rapporten, hopper over kontrollen; **Sjekk nå** og den planlagte kontrollen fungerer fortsatt der.
+
+Hvis en selvoppdatering stopper underveis, for eksempel etter en omstart, viser Om-fanen **Sjekk nå** igjen når installasjonen ikke har kommet videre på ett minutt, også når oppdateringskontroller er satt til **Aldri**. Den viser også «Oppdateringen stoppet før den var ferdig.» i stedet for den siste fremdriftsmeldingen.
+
+Å klikke på **Sjekk nå**, neste planlagte kontroll eller kontrollen når Om-fanen åpnes, rydder opp i den stoppede oppdateringen. Den regnes som vellykket når pfSense allerede rapporterer den nye versjonen, og ellers som mislykket. Etter en feil tilbys **Oppdater til** igjen slik at du kan prøve på nytt.
+
 ## Nettverksmål \{#network-destinations}
 
 En oppdateringskontroll eller oppdatering kan kontakte disse vertene som drives av GitHub:

@@ -42,9 +42,20 @@ $packageVersion = $installedPackageVersion ?? Translator::translate('unknown');
 if (($_GET['update_status'] ?? '') === '1') {
     header('Content-Type: application/json; charset=UTF-8');
     header('Cache-Control: no-store');
+    header('X-Content-Type-Options: nosniff');
 
     try {
-        $statusResponse = UpdateManager::readStatusState() ?? ['state' => 'idle'];
+        $statusResponse = UpdateManager::readStatusState();
+
+        // An install that stops while the page polls still reads as running, so
+        // the poll reports it stopped and the page reloads.
+        if (($statusResponse['state'] ?? null) === 'running') {
+            $statusReleaseLockFree = UpdateManager::isReleaseLockFree();
+            $statusNow = time();
+            $statusResponse = UpdateManager::statusForDisplay($statusResponse, $statusReleaseLockFree, $statusNow);
+        }
+
+        $statusResponse ??= ['state' => 'idle'];
     } catch (Throwable $throwable) {
         $statusResponse = [
             'state' => 'failed',
@@ -130,6 +141,55 @@ $updateState ??= [
 ];
 $settings = pfsensePackageIpv6PrefixUpdaterGetSettings();
 $updateCheckFrequency = (string) ($settings['update_check_frequency'] ?? 'weekly');
+
+$requestMethod = (string) ($_SERVER['REQUEST_METHOD'] ?? '');
+$requestFetchSite = $_SERVER['HTTP_SEC_FETCH_SITE'] ?? null;
+$recheckNow = time();
+$recheckLastAttemptAt = UpdateManager::readRecheckAttempt();
+$recheckAttemptSaved = false;
+
+// The scheduled check can be days old, so the page rechecks before it offers a
+// release. A failed or slow recheck keeps the state read before it. This package
+// always has GitHub update checks, so updates are always available to recheck.
+if (
+    UpdateManager::shouldRecheckOnLoad(
+        updatesAvailable: true,
+        requestMethod: $requestMethod,
+        fetchSite: $requestFetchSite,
+        actionError: $updateActionError,
+        status: $updateStatus,
+        checkFrequency: $updateCheckFrequency,
+        checkedAt: $updateState['checked_at'],
+        lastAttemptAt: $recheckLastAttemptAt,
+        now: $recheckNow,
+    )
+) {
+    // An attempt time that can't be saved would let every page load wait for a
+    // recheck, so the page skips the recheck instead.
+    try {
+        UpdateManager::recordRecheckAttempt($recheckNow);
+
+        $recheckAttemptSaved = true;
+    } catch (Throwable) {
+        $recheckAttemptSaved = false;
+    }
+}
+
+if ($recheckAttemptSaved) {
+    $recheckCommand = sprintf(
+        '/usr/bin/timeout -k 1 %d %s 2>&1',
+        UpdateManager::RECHECK_TIMEOUT_SECONDS,
+        PackagePaths::PAGE_LOAD_UPDATE_CHECK_COMMAND,
+    );
+    $recheckOutputLines = [];
+
+    exec($recheckCommand, $recheckOutputLines, $recheckReturnCode);
+
+    $recheckResult = UpdateManager::readStateAfterRecheck($recheckReturnCode, $updateState);
+    $updateState = $recheckResult['state'];
+    $updateStatus = $recheckResult['status'];
+}
+
 $latestVersion = $updateState['latest_version'] ?? null;
 $checkedAt = $updateState['checked_at'] ?? null;
 $checkedAtDisplay = null;
@@ -152,10 +212,31 @@ $updateError = $updateActionError ?? ($updateState['last_error'] ?? null);
 $updateJobState = is_array($updateStatus) ? ($updateStatus['state'] ?? null) : null;
 $updateJobMessage = is_array($updateStatus) ? ($updateStatus['message'] ?? null) : null;
 $updateJobRunning = $updateJobState === 'running';
+$releaseLockFree = true;
+
+// A live install that is slow or waiting for the prefix update still holds the
+// release lock, so the page checks the lock without waiting before it offers
+// Check Now or shows a running status as stopped.
+if ($updateJobRunning) {
+    $releaseLockFree = UpdateManager::isReleaseLockFree();
+}
+
+$updateActionsNow = time();
+$updateActions = UpdateManager::updateActions($updateStatus, $updateAvailable, $releaseLockFree, $updateActionsNow);
+
+// A page load that skips the recheck leaves a stopped install's status saved
+// as running, so the bar shows it stopped and stops polling.
+$updateStatus = UpdateManager::statusForDisplay($updateStatus, $releaseLockFree, $updateActionsNow);
+$updateJobState = is_array($updateStatus) ? ($updateStatus['state'] ?? null) : null;
+$updateJobMessage = is_array($updateStatus) ? ($updateStatus['message'] ?? null) : null;
+$updateJobRunning = $updateJobState === 'running';
+
 $updateBarTone = match (true) {
-    $updateJobState === 'failed', is_string($updateError) && $updateError !== '' => 'is-error',
-    $updateJobState === 'succeeded', $updateAvailable => 'is-success',
+    $updateJobState === 'failed' => 'is-error',
     $updateJobRunning => 'is-running',
+    $updateJobState === 'succeeded' => 'is-success',
+    is_string($updateError) && $updateError !== '' => 'is-error',
+    $updateAvailable => 'is-success',
     default => 'is-muted',
 };
 
@@ -312,12 +393,12 @@ display_top_tabs(pfsensePackageIpv6PrefixUpdaterTabs('about'));
 <?php endif; ?>
 						</span>
 						<div class="pkg-about-update-actions">
-<?php if ($updateAvailable && is_string($latestVersion) && !$updateJobRunning && $updateJobState !== 'succeeded'): ?>
+<?php if ($updateActions['updateTo'] && is_string($latestVersion)): ?>
 							<form method="post"><button class="btn btn-sm btn-success" type="submit" name="self_update" value="1"><i class="fa fa-solid fa-download"></i><?=$escape(Translator::translate('update_to_version', [$latestVersion]))?></button></form>
 <?php if (is_string($releaseUrl)): ?>
 							<a class="btn btn-sm btn-default" href="<?=$escape($releaseUrl)?>" target="_blank" rel="noopener noreferrer"><i class="fa fa-solid fa-tag"></i><?=$escape(Translator::translate('whats_new'))?></a>
 <?php endif; ?>
-<?php elseif (!$updateJobRunning): ?>
+<?php elseif ($updateActions['checkNow']): ?>
 							<form method="post"><button class="btn btn-xs btn-default" type="submit" name="check_updates" value="1"><i class="fa fa-solid fa-refresh"></i><?=$escape(Translator::translate('check_now'))?></button></form>
 <?php endif; ?>
 						</div>
@@ -357,7 +438,7 @@ display_top_tabs(pfsensePackageIpv6PrefixUpdaterTabs('about'));
 					<p><?=$supportMessage?></p>
 					<div class="pkg-about-actions">
 						<a class="btn btn-sm btn-success" href="https://github.com/sponsors/mrjackyliang" target="_blank" rel="noopener noreferrer"><i class="fa fa-heart"></i>GitHub Sponsors</a>
-						<a class="btn btn-sm btn-default" href="https://liang.nyc/paypal" target="_blank" rel="noopener noreferrer"><i class="fab fa-paypal"></i>PayPal</a>
+						<a class="btn btn-sm btn-default" href="https://liang.casa/paypal" target="_blank" rel="noopener noreferrer"><i class="fab fa-paypal"></i>PayPal</a>
 					</div>
 				</div>
 			</div>

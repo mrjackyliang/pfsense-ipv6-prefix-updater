@@ -33,6 +33,18 @@ O agendamento aleatório fica salvo na configuração do pfSense, então salvar 
 
 Uma verificação manual na guia Sobre pode ser executada durante uma atualização de prefixo. Ela não cria aviso e registra a versão exibida como já anunciada, para que uma verificação agendada posterior não volte a anunciá-la.
 
+Quando a verificação salva tem mais de uma hora, abrir a guia Sobre verifica o GitHub antes de a página carregar, para que uma versão mais nova apareça sem esperar a próxima verificação agendada. Essa verificação espera no máximo cerca de 10 segundos e não cria aviso.
+
+Ao contrário de **Verificar agora**, ela não registra a versão como vista, então a próxima verificação agendada ainda cria o aviso e qualquer notificação remota para ela. Se a verificação for interrompida após cerca de 10 segundos, ou se outra verificação ou instalação já estiver em andamento, a guia espera 15 minutos antes de verificar novamente.
+
+Se a solicitação ao GitHub falhar, inclusive quando o GitHub levar mais de 6 segundos para responder, esse erro é salvo como a última verificação, então a guia espera uma hora. Em qualquer caso, a página abre mesmo assim sem erro, e uma falha salva aparece no próximo carregamento.
+
+A verificação é ignorada enquanto uma autoatualização está em andamento ou terminou há menos de uma hora, e quando as verificações de atualizações estão definidas como **Nunca**. Ela também só é executada quando o navegador informa que a guia foi aberta a partir do próprio pfSense ou de um endereço digitado ou favorito, para que um link ou imagem em outro site não possa iniciá-la. Navegadores que não enviam essa informação ignoram a verificação; **Verificar agora** e a verificação agendada continuam funcionando neles.
+
+Se uma autoatualização parar no meio, por exemplo após uma reinicialização, a guia Sobre mostra **Verificar agora** de novo quando a instalação passa um minuto sem avançar, mesmo quando as verificações de atualizações estão definidas como **Nunca**. Ela também mostra "A atualização parou antes de terminar." em vez da última mensagem de progresso.
+
+Clicar em **Verificar agora**, a próxima verificação agendada ou a verificação ao abrir a guia Sobre resolve a atualização interrompida. Ela conta como concluída quando o pfSense já informa a nova versão e, caso contrário, como com falha. Após uma falha, **Atualizar para** volta a ser oferecido para você tentar novamente.
+
 ## Destinos de rede \{#network-destinations}
 
 Uma verificação ou atualização pode acessar estes hosts operados pelo GitHub:

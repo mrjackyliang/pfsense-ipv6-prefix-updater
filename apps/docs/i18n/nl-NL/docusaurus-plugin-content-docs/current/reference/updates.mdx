@@ -33,6 +33,18 @@ Het willekeurige schema wordt in de pfSense-configuratie opgeslagen, dus het ops
 
 Een handmatige controle op het tabblad Over kan worden uitgevoerd terwijl een prefixupdate actief is. De controle maakt geen melding en registreert de getoonde versie als al gemeld, zodat een latere geplande controle deze niet opnieuw meldt.
 
+Is de opgeslagen controle meer dan een uur oud, dan controleert het tabblad Over GitHub voordat de pagina laadt, zodat een nieuwere release verschijnt zonder dat u op de volgende geplande controle hoeft te wachten. Deze controle wacht hoogstens ongeveer 10 seconden en maakt geen melding.
+
+Anders dan **Nu controleren** registreert ze de versie niet als gezien, dus de volgende geplande controle maakt er nog steeds de melding en een eventuele externe melding voor. Als de controle na ongeveer 10 seconden wordt gestopt, of als er al een andere controle of installatie loopt, wacht het tabblad 15 minuten voordat het opnieuw controleert.
+
+Als het verzoek aan GitHub mislukt, ook wanneer GitHub er langer dan 6 seconden over doet om te antwoorden, wordt die fout opgeslagen als de laatste controle, zodat het tabblad een uur wacht. In beide gevallen opent de pagina toch zonder fout, en een opgeslagen fout verschijnt bij de volgende keer laden.
+
+De controle wordt overgeslagen terwijl een zelfupdate loopt of minder dan een uur geleden is afgerond, en wanneer updatecontroles op **Nooit** staan. Ze wordt ook alleen uitgevoerd wanneer de browser meldt dat het tabblad vanuit pfSense zelf of via een ingetypt adres of bladwijzer is geopend, zodat een link of afbeelding op een andere site de controle niet kan starten. Browsers die dit niet doorgeven, slaan de controle over; **Nu controleren** en de geplande controle werken daar nog steeds.
+
+Stopt een zelfupdate halverwege, bijvoorbeeld na een herstart, dan toont het tabblad Over weer **Nu controleren** zodra de installatie een minuut geen voortgang heeft gemaakt, ook als updatecontroles op **Nooit** staan. Het toont dan ook ‘De update is gestopt voordat deze klaar was.’ in plaats van het laatste voortgangsbericht.
+
+Klikken op **Nu controleren**, de volgende geplande controle of de controle bij het openen van het tabblad Over rondt de gestopte update af. Die telt als geslaagd wanneer pfSense de nieuwe versie al meldt, en anders als mislukt. Na een mislukking wordt **Bijwerken naar** weer aangeboden, zodat u het opnieuw kunt proberen.
+
 ## Netwerkbestemmingen \{#network-destinations}
 
 Een updatecontrole of update kan deze door GitHub beheerde hosts benaderen:

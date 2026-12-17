@@ -54,6 +54,7 @@ function ipv6PrefixUpdaterEnvironmentOverride(string $name, string $fallback): s
  * @param bool $fileNotice                    - Whether a check may file a release notice.
  * @param int  $releaseLockTimeoutSeconds     - Maximum release-lock wait.
  * @param int  $packageLockTimeoutSeconds     - Maximum package-lock wait.
+ * @param bool $markNotified                  - Whether a check that files no notice records the release as seen.
  *
  * @return int
  *
@@ -62,8 +63,9 @@ function ipv6PrefixUpdaterEnvironmentOverride(string $name, string $fallback): s
 function runIpv6PrefixUpdaterUpdateCommand(
     bool $selfUpdate,
     bool $fileNotice,
-    int $releaseLockTimeoutSeconds = 30,
+    int $releaseLockTimeoutSeconds = UpdateManager::RELEASE_LOCK_WAIT_SECONDS,
     int $packageLockTimeoutSeconds = 1_800,
+    bool $markNotified = true,
 ): int {
     $releaseLock = new FileLock(PackagePaths::RELEASE_LOCK_FILE);
     $packageLock = null;
@@ -123,7 +125,7 @@ function runIpv6PrefixUpdaterUpdateCommand(
         );
         $state = $selfUpdate
             ? $updateManager->selfUpdate($remoteNotifications)
-            : $updateManager->check($remoteNotifications, $fileNotice);
+            : $updateManager->check($remoteNotifications, $fileNotice, $markNotified);
 
         if ($selfUpdate === false) {
             fwrite(STDOUT, Translator::translate(
@@ -384,6 +386,7 @@ function ipv6PrefixUpdaterMain(array $arguments): int
     $checkUpdates = false;
     $selfUpdate = false;
     $noNotice = false;
+    $pageLoad = false;
     $help = false;
     $onlyInterface = null;
 
@@ -439,6 +442,13 @@ function ipv6PrefixUpdaterMain(array $arguments): int
                 break;
             }
 
+            // The About tab's check when it opens files no notice, leaves the notified
+            // version for the scheduled check, and never waits for the release lock.
+            case '--page-load': {
+                $pageLoad = true;
+                break;
+            }
+
             case '--help': {
                 $help = true;
                 break;
@@ -465,10 +475,16 @@ function ipv6PrefixUpdaterMain(array $arguments): int
         || $migrateLegacy
         || $onlyInterface !== null;
 
+    if ($noNotice && $pageLoad) {
+        fwrite(STDERR, Translator::translate('update_notice_mode_conflict') . PHP_EOL);
+
+        return 64;
+    }
+
     if (
         $updateCommandCount > 1
         || ($updateCommandCount === 1 && $hasPrefixOption)
-        || ($noNotice && $checkUpdates === false)
+        || (($noNotice || $pageLoad) && $checkUpdates === false)
     ) {
         fwrite(STDERR, Translator::translate('update_option_conflict') . PHP_EOL);
 
@@ -485,7 +501,12 @@ function ipv6PrefixUpdaterMain(array $arguments): int
     }
 
     if ($updateCommandCount === 1) {
-        return runIpv6PrefixUpdaterUpdateCommand($selfUpdate, $noNotice === false);
+        return runIpv6PrefixUpdaterUpdateCommand(
+            $selfUpdate,
+            $noNotice === false && $pageLoad === false,
+            releaseLockTimeoutSeconds: UpdateManager::releaseLockWaitSeconds($pageLoad),
+            markNotified: $pageLoad === false,
+        );
     }
 
     $platformAdapter = new PfSenseAdapter();

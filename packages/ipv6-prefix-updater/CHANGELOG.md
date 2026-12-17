@@ -1,5 +1,13 @@
 # pfsense-pkg-ipv6-prefix-updater
 
+## 2.1.10 - 2026-12-17
+
+### FIXED
+- IPv6 Prefix Updater now removes update temp files that an interrupted save left behind for more than an hour.
+- The About tab rechecks GitHub when the saved update check is more than an hour old, so Update to names the newest release. The recheck waits about 10 seconds at most, files no notice, and leaves the next scheduled check to announce the release. If the check is stopped after about 10 seconds, or another check or install is already running, the tab waits 15 minutes before checking again. If the request to GitHub fails, that error is saved as the latest check, so the tab waits an hour. The recheck runs only when the browser reports that the tab was opened from pfSense itself or from a typed address or bookmark, so a link or image on another site can't start it. Browsers that don't send this report skip the recheck; Check Now and the scheduled check still work there. Every GitHub release lookup, including the scheduled check, now gives up after 6 seconds instead of 20, so a slow GitHub answer is saved as a failed check before the About tab stops its recheck. Package downloads still allow 20 seconds.
+- The About tab now shows a self-update that stopped partway, including one that stops while the tab is open, as "The update stopped before it finished." instead of a spinner and its last progress message, and stops checking for progress. It also no longer turns the update bar green or red while a self-update is still running, and a finished self-update now shows green even when an earlier update check failed.
+- Update checks no longer delete the status of a self-update that is still running, so the About tab keeps showing its progress. A self-update that stopped partway, for example after a reboot, no longer hides Check Now, even when update checks are set to Never. Clicking Check Now, the next scheduled check, or the check when the About tab opens clears the stopped update. It counts as succeeded when pfSense already reports the new version, and as failed otherwise. After a failure, Update to is offered again so you can retry.
+
 ## 2.1.9 - 2026-12-16
 
 ### UPDATED
