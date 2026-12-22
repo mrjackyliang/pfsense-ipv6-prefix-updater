@@ -91,6 +91,60 @@ jobs:
           npm run build -- --workspace pfsense-ipv6-prefix-updater-docs --workspace pfsense-pkg-ipv6-prefix-updater --artifact documentation
         working-directory: "${{ env.ROOT_DIR }}"
 
+      - name: "Write coverage badge"
+        timeout-minutes: 60
+        env:
+          BADGE_PATH: "build/documentation/badges/coverage.json"
+        run: |
+          node --input-type=module <<'NODE'
+          import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+          import { dirname, join } from 'node:path';
+
+          const summaryPaths = [];
+          const visit = (directory) => {
+            for (const entry of readdirSync(directory, { withFileTypes: true })) {
+              if (entry.name === 'node_modules' || entry.name === '.git') {
+                continue;
+              }
+
+              const entryPath = join(directory, entry.name);
+
+              if (entry.isDirectory() === true) {
+                visit(entryPath);
+              } else if (entry.name === 'coverage-summary.json' && directory.endsWith('coverage') === true) {
+                summaryPaths.push(entryPath);
+              }
+            }
+          };
+
+          visit('.');
+
+          let covered = 0;
+          let total = 0;
+
+          for (const summaryPath of summaryPaths) {
+            const lines = JSON.parse(readFileSync(summaryPath, 'utf-8'))['total']['lines'];
+
+            covered += lines['covered'];
+            total += lines['total'];
+          }
+
+          if (total === 0) {
+            console.log('No coverage summaries were found, so no coverage badge was written.');
+            process.exit(0);
+          }
+
+          const percent = Math.floor((covered / total) * 1000) / 10;
+          const colors = [[90, 'brightgreen'], [80, 'green'], [70, 'yellowgreen'], [60, 'yellow'], [50, 'orange']];
+          const match = colors.find((entry) => percent >= entry[0]);
+          const color = (match === undefined) ? 'red' : match[1];
+
+          mkdirSync(dirname(process.env.BADGE_PATH), { recursive: true });
+          writeFileSync(process.env.BADGE_PATH, JSON.stringify({ schemaVersion: 1, label: 'coverage', message: percent + '%', color }) + String.fromCharCode(10));
+          console.log('Wrote a ' + percent + '% coverage badge to ' + process.env.BADGE_PATH + '.');
+          NODE
+        working-directory: "${{ env.ROOT_DIR }}"
+
       - name: "Validate build artifacts"
         timeout-minutes: 60
         run: |
@@ -424,7 +478,7 @@ jobs:
               printf '\n' >> "$public_key_file"
             fi
 
-            if ! tr -d '\r' < "$public_key_file" | awk '{ print $1 " " $2 }' | grep -Fxq "$public_key"; then
+            if ! grep -Fxq "$public_key" < <(tr -d '\r' < "$public_key_file" | awk '{ print $1 " " $2 }'); then
               printf '%s added by the publish workflow\n' "$public_key" >> "$public_key_file"
             fi
           done
@@ -519,7 +573,7 @@ jobs:
             : > "${key_directory}/allowed_signers"
 
             while IFS= read -r key_line; do
-              if ! printf '%s\n' "$key_line" | grep -Eq '^ssh-ed25519[[:space:]]+AAAAC3NzaC1lZDI1NTE5AAAAI[A-Za-z0-9+/]{43}([[:space:]].*)?$'; then
+              if ! grep -Eq '^ssh-ed25519[[:space:]]+AAAAC3NzaC1lZDI1NTE5AAAAI[A-Za-z0-9+/]{43}([[:space:]].*)?$' <<< "$key_line"; then
                 echo "::error::${public_key_file} has a line that isn't an \"ssh-ed25519\" public key."
                 exit 1
               fi

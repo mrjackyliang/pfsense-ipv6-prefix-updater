@@ -1,5 +1,14 @@
 # pfsense-pkg-ipv6-prefix-updater
 
+## 2.1.12 - 2026-12-22
+
+### UPDATED
+- Nova 0.70.0 and `@cbnventures/docusaurus-preset-nova` 0.70.0, so the documentation site serves its own fonts instead of loading them from Google Fonts, and GitHub workflows now stop with a clear error when a required secret or variable is empty.
+- Tests now report code coverage with a 75% minimum and run once per check instead of twice, and the publish workflow writes a coverage badge.
+
+### ADDED
+- The cookie window on the documentation site now links to a Website Privacy Addendum that explains what the site collects and how to change your choice.
+
 ## 2.1.11 - 2026-12-17
 
 ### UPDATED

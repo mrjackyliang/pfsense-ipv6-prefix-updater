@@ -427,7 +427,8 @@
   },
   "agents": [
     "claude-code",
-    "codex"
+    "codex",
+    "gemini"
   ],
   "recipes": {
     "docker": {
@@ -687,6 +688,9 @@
         "pfsense-ipv6-prefix-updater-project",
         "pfsense-ipv6-prefix-updater-docs"
       ]
+    },
+    "coverage": {
+      "minimum": 75
     },
     "lockStepVersioning": true,
     "runWorkspaces": {
