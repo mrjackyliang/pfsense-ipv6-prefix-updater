@@ -1,5 +1,11 @@
 # pfsense-pkg-ipv6-prefix-updater
 
+## 2.1.14 - 2026-12-26
+
+### UPDATED
+- The documentation site now serves project-specific Privacy Policy (`/privacy/`) and Terms of Use (`/terms/`) addenda in the footer and cookie window, replacing `/website-privacy/` with a redirect to `/privacy/`.
+- Nova 0.70.2 and `@cbnventures/docusaurus-preset-nova` 0.70.2.
+
 ## 2.1.13 - 2026-12-25
 
 ### UPDATED
