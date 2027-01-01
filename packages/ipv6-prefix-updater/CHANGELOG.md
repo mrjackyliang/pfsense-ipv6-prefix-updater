@@ -1,5 +1,10 @@
 # pfsense-pkg-ipv6-prefix-updater
 
+## 2.1.15 - 2027-01-01
+
+### UPDATED
+- Nova 0.71.1 and `@cbnventures/docusaurus-preset-nova` 0.71.1.
+
 ## 2.1.14 - 2026-12-26
 
 ### UPDATED
