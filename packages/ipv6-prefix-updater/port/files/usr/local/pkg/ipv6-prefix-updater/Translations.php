@@ -2234,6 +2234,8 @@ $baselineRecoveryEnglish = [
     'status_accepted' => 'Accepted',
     'accept_current_prefix_message' => 'Accepted %1$s/%2$d as the baseline for interface %3$s without changing configuration.',
     'accept_current_prefix_conflict' => '--accept-current-prefix cannot be combined with --dry-run.',
+    'migrate_legacy_conflict' => '--migrate-legacy cannot be combined with --dry-run, --accept-current-prefix, or --interface.',
+    'interface_option_requires_accept' => '--interface can only be used with --accept-current-prefix.',
     'usage' => 'Usage: ipv6-prefix-updater [--manual] [--dry-run] [--accept-current-prefix]',
 ];
 
@@ -2247,6 +2249,8 @@ $baselineRecoveryBosnian = [
     'status_accepted' => 'Prihvaćeno',
     'accept_current_prefix_message' => 'Prefiks %1$s/%2$d prihvaćen je kao početno stanje za sučelje %3$s bez promjene konfiguracije.',
     'accept_current_prefix_conflict' => '--accept-current-prefix se ne može kombinovati sa --dry-run.',
+    'migrate_legacy_conflict' => '--migrate-legacy se ne može kombinovati sa --dry-run, --accept-current-prefix ili --interface.',
+    'interface_option_requires_accept' => '--interface se može koristiti samo sa --accept-current-prefix.',
     'usage' => 'Upotreba: ipv6-prefix-updater [--manual] [--dry-run] [--accept-current-prefix]',
 ];
 
@@ -2260,6 +2264,8 @@ $baselineRecoveryChineseSimplified = [
     'status_accepted' => '已接受',
     'accept_current_prefix_message' => '已将 %1$s/%2$d 接受为接口 %3$s 的基线，配置未更改。',
     'accept_current_prefix_conflict' => '--accept-current-prefix 不能与 --dry-run 组合使用。',
+    'migrate_legacy_conflict' => '--migrate-legacy 不能与 --dry-run、--accept-current-prefix 或 --interface 组合使用。',
+    'interface_option_requires_accept' => '--interface 只能与 --accept-current-prefix 一起使用。',
     'usage' => '用法：ipv6-prefix-updater [--manual] [--dry-run] [--accept-current-prefix]',
 ];
 
@@ -2273,6 +2279,8 @@ $baselineRecoveryChineseTraditional = [
     'status_accepted' => '已接受',
     'accept_current_prefix_message' => '已將 %1$s/%2$d 接受為介面 %3$s 的基準，設定未變更。',
     'accept_current_prefix_conflict' => '--accept-current-prefix 不能與 --dry-run 同時使用。',
+    'migrate_legacy_conflict' => '--migrate-legacy 不能與 --dry-run、--accept-current-prefix 或 --interface 同時使用。',
+    'interface_option_requires_accept' => '--interface 只能與 --accept-current-prefix 搭配使用。',
     'usage' => '用法：ipv6-prefix-updater [--manual] [--dry-run] [--accept-current-prefix]',
 ];
 
@@ -2286,6 +2294,8 @@ $baselineRecoveryDutch = [
     'status_accepted' => 'Geaccepteerd',
     'accept_current_prefix_message' => '%1$s/%2$d is als baseline voor interface %3$s geaccepteerd zonder de configuratie te wijzigen.',
     'accept_current_prefix_conflict' => '--accept-current-prefix kan niet met --dry-run worden gecombineerd.',
+    'migrate_legacy_conflict' => '--migrate-legacy kan niet worden gecombineerd met --dry-run, --accept-current-prefix of --interface.',
+    'interface_option_requires_accept' => '--interface kan alleen worden gebruikt met --accept-current-prefix.',
     'usage' => 'Gebruik: ipv6-prefix-updater [--manual] [--dry-run] [--accept-current-prefix]',
 ];
 
@@ -2299,6 +2309,8 @@ $baselineRecoveryFrench = [
     'status_accepted' => 'Accepté',
     'accept_current_prefix_message' => '%1$s/%2$d a été accepté comme référence pour l’interface %3$s sans modifier la configuration.',
     'accept_current_prefix_conflict' => '--accept-current-prefix ne peut pas être combiné avec --dry-run.',
+    'migrate_legacy_conflict' => '--migrate-legacy ne peut pas être combiné avec --dry-run, --accept-current-prefix ou --interface.',
+    'interface_option_requires_accept' => '--interface ne peut être utilisé qu’avec --accept-current-prefix.',
     'usage' => 'Utilisation : ipv6-prefix-updater [--manual] [--dry-run] [--accept-current-prefix]',
 ];
 
@@ -2312,6 +2324,8 @@ $baselineRecoveryGerman = [
     'status_accepted' => 'Übernommen',
     'accept_current_prefix_message' => '%1$s/%2$d wurde ohne Änderung der Konfiguration als Basislinie für Schnittstelle %3$s übernommen.',
     'accept_current_prefix_conflict' => '--accept-current-prefix kann nicht mit --dry-run kombiniert werden.',
+    'migrate_legacy_conflict' => '--migrate-legacy kann nicht mit --dry-run, --accept-current-prefix oder --interface kombiniert werden.',
+    'interface_option_requires_accept' => '--interface kann nur zusammen mit --accept-current-prefix verwendet werden.',
     'usage' => 'Verwendung: ipv6-prefix-updater [--manual] [--dry-run] [--accept-current-prefix]',
 ];
 
@@ -2325,6 +2339,8 @@ $baselineRecoveryItalian = [
     'status_accepted' => 'Accettato',
     'accept_current_prefix_message' => '%1$s/%2$d è stato accettato come linea di base per l’interfaccia %3$s senza modificare la configurazione.',
     'accept_current_prefix_conflict' => '--accept-current-prefix non può essere combinato con --dry-run.',
+    'migrate_legacy_conflict' => '--migrate-legacy non può essere combinato con --dry-run, --accept-current-prefix o --interface.',
+    'interface_option_requires_accept' => '--interface può essere usato solo con --accept-current-prefix.',
     'usage' => 'Utilizzo: ipv6-prefix-updater [--manual] [--dry-run] [--accept-current-prefix]',
 ];
 
@@ -2338,6 +2354,8 @@ $baselineRecoveryKorean = [
     'status_accepted' => '수락됨',
     'accept_current_prefix_message' => '구성을 변경하지 않고 %1$s/%2$d을(를) 인터페이스 %3$s의 기준선으로 수락했습니다.',
     'accept_current_prefix_conflict' => '--accept-current-prefix는 --dry-run과 함께 사용할 수 없습니다.',
+    'migrate_legacy_conflict' => '--migrate-legacy는 --dry-run, --accept-current-prefix 또는 --interface와 함께 사용할 수 없습니다.',
+    'interface_option_requires_accept' => '--interface는 --accept-current-prefix와 함께만 사용할 수 있습니다.',
     'usage' => '사용법: ipv6-prefix-updater [--manual] [--dry-run] [--accept-current-prefix]',
 ];
 
@@ -2351,6 +2369,8 @@ $baselineRecoveryNorwegian = [
     'status_accepted' => 'Godtatt',
     'accept_current_prefix_message' => '%1$s/%2$d ble godtatt som grunnlinje for grensesnitt %3$s uten å endre konfigurasjonen.',
     'accept_current_prefix_conflict' => '--accept-current-prefix kan ikke kombineres med --dry-run.',
+    'migrate_legacy_conflict' => '--migrate-legacy kan ikke kombineres med --dry-run, --accept-current-prefix eller --interface.',
+    'interface_option_requires_accept' => '--interface kan bare brukes sammen med --accept-current-prefix.',
     'usage' => 'Bruk: ipv6-prefix-updater [--manual] [--dry-run] [--accept-current-prefix]',
 ];
 
@@ -2364,6 +2384,8 @@ $baselineRecoveryPolish = [
     'status_accepted' => 'Zaakceptowano',
     'accept_current_prefix_message' => 'Prefiks %1$s/%2$d został zaakceptowany jako wartość bazowa dla interfejsu %3$s bez zmiany konfiguracji.',
     'accept_current_prefix_conflict' => '--accept-current-prefix nie można łączyć z --dry-run.',
+    'migrate_legacy_conflict' => '--migrate-legacy nie można łączyć z --dry-run, --accept-current-prefix ani --interface.',
+    'interface_option_requires_accept' => '--interface można używać wyłącznie z --accept-current-prefix.',
     'usage' => 'Użycie: ipv6-prefix-updater [--manual] [--dry-run] [--accept-current-prefix]',
 ];
 
@@ -2377,6 +2399,8 @@ $baselineRecoveryPortuguese = [
     'status_accepted' => 'Aceite',
     'accept_current_prefix_message' => '%1$s/%2$d foi aceite como referência para a interface %3$s sem alterar a configuração.',
     'accept_current_prefix_conflict' => '--accept-current-prefix não pode ser combinado com --dry-run.',
+    'migrate_legacy_conflict' => '--migrate-legacy não pode ser combinado com --dry-run, --accept-current-prefix ou --interface.',
+    'interface_option_requires_accept' => '--interface só pode ser utilizado com --accept-current-prefix.',
     'usage' => 'Utilização: ipv6-prefix-updater [--manual] [--dry-run] [--accept-current-prefix]',
 ];
 
@@ -2399,6 +2423,8 @@ $baselineRecoveryRussian = [
     'status_accepted' => 'Принято',
     'accept_current_prefix_message' => 'Префикс %1$s/%2$d принят как базовое значение для интерфейса %3$s без изменения конфигурации.',
     'accept_current_prefix_conflict' => '--accept-current-prefix нельзя сочетать с --dry-run.',
+    'migrate_legacy_conflict' => '--migrate-legacy нельзя сочетать с --dry-run, --accept-current-prefix или --interface.',
+    'interface_option_requires_accept' => '--interface можно использовать только вместе с --accept-current-prefix.',
     'usage' => 'Использование: ipv6-prefix-updater [--manual] [--dry-run] [--accept-current-prefix]',
 ];
 
@@ -2412,6 +2438,8 @@ $baselineRecoverySpanish = [
     'status_accepted' => 'Aceptado',
     'accept_current_prefix_message' => 'Se aceptó %1$s/%2$d como referencia para la interfaz %3$s sin cambiar la configuración.',
     'accept_current_prefix_conflict' => '--accept-current-prefix no se puede combinar con --dry-run.',
+    'migrate_legacy_conflict' => '--migrate-legacy no se puede combinar con --dry-run, --accept-current-prefix o --interface.',
+    'interface_option_requires_accept' => '--interface solo se puede usar con --accept-current-prefix.',
     'usage' => 'Uso: ipv6-prefix-updater [--manual] [--dry-run] [--accept-current-prefix]',
 ];
 

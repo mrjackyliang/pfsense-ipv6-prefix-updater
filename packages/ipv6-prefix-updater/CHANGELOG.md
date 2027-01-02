@@ -1,5 +1,13 @@
 # pfsense-pkg-ipv6-prefix-updater
 
+## 2.1.16 - 2027-01-02
+
+### UPDATED
+- Nova 0.71.2 and `@cbnventures/docusaurus-preset-nova` 0.71.2, and updated documentation UI and error-page translations across all 17 non-English locales.
+
+### FIXED
+- The CLI now reports localized usage errors (exit code 64) when `--migrate-legacy` is combined with `--dry-run`, `--accept-current-prefix`, or `--interface`, or when `--interface` is used without `--accept-current-prefix`.
+
 ## 2.1.15 - 2027-01-01
 
 ### UPDATED

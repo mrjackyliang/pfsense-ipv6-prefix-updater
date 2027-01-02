@@ -142,5 +142,9 @@
   },
   "home.showcase.fields.title": {
     "message": "pfSense.home.arpa - Servisi: Ažuriranje IPv6 prefiksa: Polja"
+  },
+  "home.showcase.status.label": {
+    "message": "Stanje",
+    "description": "Front page screenshot tab for the Status page."
   }
 }

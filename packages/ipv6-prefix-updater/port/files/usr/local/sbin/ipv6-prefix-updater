@@ -491,6 +491,18 @@ function ipv6PrefixUpdaterMain(array $arguments): int
         return 64;
     }
 
+    if ($migrateLegacy === true && ($dryRun === true || $acceptCurrentPrefix === true || $onlyInterface !== null)) {
+        fwrite(STDERR, Translator::translate('migrate_legacy_conflict') . PHP_EOL);
+
+        return 64;
+    }
+
+    if ($onlyInterface !== null && $acceptCurrentPrefix === false) {
+        fwrite(STDERR, Translator::translate('interface_option_requires_accept') . PHP_EOL);
+
+        return 64;
+    }
+
     if ($help) {
         fwrite(STDOUT, implode(PHP_EOL, [
             Translator::translate('usage'),

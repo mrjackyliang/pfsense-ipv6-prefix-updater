@@ -2026,6 +2026,30 @@ try {
     removeUpdateTestDirectory($recheckResultDirectory);
 }
 
+$migrateDryRun = runUpdateCli(['--migrate-legacy', '--dry-run']);
+assertUpdateSame(64, $migrateDryRun['exit_code'], '--migrate-legacy --dry-run must exit with usage error 64.');
+assertUpdateSame(true, str_contains($migrateDryRun['stderr'], '--migrate-legacy'), '--migrate-legacy --dry-run must explain the conflict on STDERR.');
+
+$migrateAccept = runUpdateCli(['--migrate-legacy', '--accept-current-prefix']);
+assertUpdateSame(64, $migrateAccept['exit_code'], '--migrate-legacy --accept-current-prefix must exit with usage error 64.');
+assertUpdateSame(true, str_contains($migrateAccept['stderr'], '--migrate-legacy'), '--migrate-legacy --accept-current-prefix must explain the conflict on STDERR.');
+
+$migrateInterface = runUpdateCli(['--migrate-legacy', '--interface=lan']);
+assertUpdateSame(64, $migrateInterface['exit_code'], '--migrate-legacy --interface=lan must exit with usage error 64.');
+assertUpdateSame(true, str_contains($migrateInterface['stderr'], '--migrate-legacy'), '--migrate-legacy --interface=lan must explain the conflict on STDERR.');
+
+$bareInterface = runUpdateCli(['--interface=lan']);
+assertUpdateSame(64, $bareInterface['exit_code'], '--interface=lan without --accept-current-prefix must exit with usage error 64.');
+assertUpdateSame(true, str_contains($bareInterface['stderr'], '--interface'), '--interface=lan must explain that --accept-current-prefix is required.');
+
+$manualInterface = runUpdateCli(['--manual', '--interface=lan']);
+assertUpdateSame(64, $manualInterface['exit_code'], '--manual --interface=lan must exit with usage error 64.');
+assertUpdateSame(true, str_contains($manualInterface['stderr'], '--interface'), '--manual --interface=lan must explain that --accept-current-prefix is required.');
+
+$dryRunInterface = runUpdateCli(['--dry-run', '--interface=lan']);
+assertUpdateSame(64, $dryRunInterface['exit_code'], '--dry-run --interface=lan must exit with usage error 64.');
+assertUpdateSame(true, str_contains($dryRunInterface['stderr'], '--interface'), '--dry-run --interface=lan must explain that --accept-current-prefix is required.');
+
 fwrite(STDOUT, "Update checks, notices, schedules, checksums, and signatures passed.\n");
 
 exit(0);

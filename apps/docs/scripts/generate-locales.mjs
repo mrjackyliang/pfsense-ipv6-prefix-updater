@@ -675,6 +675,50 @@ function buildCatalog(defaults, translations) {
 }
 
 /**
+ * Generate Locales - Preserve Catalog Overrides.
+ *
+ * Adds generated defaults for missing entries. Existing entries retain their
+ * messages and metadata.
+ *
+ * @since 0.0.0
+ */
+async function preserveCatalogOverrides(path, generated) {
+  try {
+    const existing = JSON.parse(await readFile(path, 'utf-8'));
+
+    return {
+      ...existing,
+      ...Object.fromEntries(
+        Object.entries(generated).filter(([key]) => Object.hasOwn(existing, key) === false),
+      ),
+    };
+  } catch (error) {
+    if (error.code !== 'ENOENT') {
+      throw error;
+    }
+
+    return generated;
+  }
+}
+
+/**
+ * Generate Locales - Refresh Catalog.
+ *
+ * Seeds translations only when the current English message matches the
+ * generator default associated with the translation.
+ *
+ * @since 0.0.0
+ */
+async function refreshCatalog(path, sourcePath, defaults, translations) {
+  const source = JSON.parse(await readFile(sourcePath, 'utf-8'));
+  const generated = buildCatalog(defaults, translations);
+
+  return preserveCatalogOverrides(path, Object.fromEntries(
+    Object.entries(generated).filter(([key]) => source[key]?.message === defaults[key]),
+  ));
+}
+
+/**
  * Scripts - Generate Locales - Runtime catalogs.
  *
  * Stores this module-level value in one named location.
@@ -855,6 +899,8 @@ for (const [
   };
   const localeDirectory = join(workspaceDirectory, 'i18n', locale);
   const themeDirectory = join(localeDirectory, 'docusaurus-theme-nova');
+  const sourceDirectory = join(workspaceDirectory, 'i18n', 'en-US');
+  const sourceThemeDirectory = join(sourceDirectory, 'docusaurus-theme-nova');
   const docsPluginDirectory = join(localeDirectory, 'docusaurus-plugin-content-docs');
   const blogPluginDirectory = join(localeDirectory, 'docusaurus-plugin-content-blog');
 
@@ -862,25 +908,48 @@ for (const [
   await mkdir(docsPluginDirectory, { recursive: true });
   await mkdir(blogPluginDirectory, { recursive: true });
 
-  await writeFile(
-    join(localeDirectory, 'code.json'),
-    `${JSON.stringify(buildCatalog(homepageDefaults, homepageTranslations), null, 2)}\n`,
-  );
-  await writeFile(
-    join(themeDirectory, 'navbar.json'),
-    `${JSON.stringify(buildCatalog(navbarDefaults, navbarTranslations), null, 2)}\n`,
-  );
-  await writeFile(
-    join(themeDirectory, 'footer.json'),
-    `${JSON.stringify(buildCatalog(footerDefaults, footerTranslations), null, 2)}\n`,
-  );
-  await writeFile(
-    join(docsPluginDirectory, 'current.json'),
-    `${JSON.stringify(sidebarCatalog, null, 2)}\n`,
+  const codePath = join(localeDirectory, 'code.json');
+  const codeCatalog = await refreshCatalog(
+    codePath,
+    join(sourceDirectory, 'code.json'),
+    homepageDefaults,
+    homepageTranslations,
   );
 
-  const blogCatalog = buildCatalog(blogDefaults, blogTranslations);
+  await writeFile(codePath, `${JSON.stringify(codeCatalog, null, 2)}\n`);
+
+  const navbarPath = join(themeDirectory, 'navbar.json');
+  const navbarCatalog = await refreshCatalog(
+    navbarPath,
+    join(sourceThemeDirectory, 'navbar.json'),
+    navbarDefaults,
+    navbarTranslations,
+  );
+
+  await writeFile(navbarPath, `${JSON.stringify(navbarCatalog, null, 2)}\n`);
+
+  const footerPath = join(themeDirectory, 'footer.json');
+  const footerCatalog = await refreshCatalog(
+    footerPath,
+    join(sourceThemeDirectory, 'footer.json'),
+    footerDefaults,
+    footerTranslations,
+  );
+
+  await writeFile(footerPath, `${JSON.stringify(footerCatalog, null, 2)}\n`);
+
+  const sidebarPath = join(docsPluginDirectory, 'current.json');
+  const sidebar = await preserveCatalogOverrides(sidebarPath, sidebarCatalog);
+
+  await writeFile(sidebarPath, `${JSON.stringify(sidebar, null, 2)}\n`);
+
   const blogPath = join(themeDirectory, 'blog.json');
+  const blogCatalog = await refreshCatalog(
+    blogPath,
+    join(sourceThemeDirectory, 'blog.json'),
+    blogDefaults,
+    blogTranslations,
+  );
 
   if (Object.keys(blogCatalog).length > 0) {
     await writeFile(blogPath, `${JSON.stringify(blogCatalog, null, 2)}\n`);
@@ -888,8 +957,11 @@ for (const [
     await rm(blogPath, { force: true });
   }
 
-  const blogPluginCatalog = buildCatalog(blogPluginDefaults, blogPluginTranslations);
   const blogPluginPath = join(blogPluginDirectory, 'options.json');
+  const blogPluginCatalog = await preserveCatalogOverrides(
+    blogPluginPath,
+    buildCatalog(blogPluginDefaults, blogPluginTranslations),
+  );
 
   if (Object.keys(blogPluginCatalog).length > 0) {
     await writeFile(blogPluginPath, `${JSON.stringify(blogPluginCatalog, null, 2)}\n`);

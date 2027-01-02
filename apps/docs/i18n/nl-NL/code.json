@@ -142,5 +142,9 @@
   },
   "home.showcase.fields.title": {
     "message": "pfSense.home.arpa - Services: IPv6-prefixupdater: Velden"
+  },
+  "home.showcase.status.label": {
+    "message": "Statusoverzicht",
+    "description": "Front page screenshot tab for the Status page."
   }
 }

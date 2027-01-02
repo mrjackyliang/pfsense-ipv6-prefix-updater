@@ -142,5 +142,9 @@
   },
   "home.showcase.fields.title": {
     "message": "pfSense.home.arpa - Tjenester: IPv6-prefiksoppdatering: Felt"
+  },
+  "home.showcase.status.label": {
+    "message": "Statusoversikt",
+    "description": "Front page screenshot tab for the Status page."
   }
 }

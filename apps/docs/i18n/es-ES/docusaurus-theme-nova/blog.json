@@ -1,5 +1,9 @@
 {
   "layout.description": {
     "message": "Notas de la versión y guías de configuración"
+  },
+  "layout.heading": {
+    "message": "El blog",
+    "description": "The blog list page heading"
   }
 }

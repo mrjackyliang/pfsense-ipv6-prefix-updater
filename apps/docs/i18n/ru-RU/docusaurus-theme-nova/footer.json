@@ -61,5 +61,13 @@
   },
   "copyright": {
     "message": "Copyright © 2023-2026 Jacky Liang. Выпущено по лицензии MIT."
+  },
+  "sections.legal.1.label": {
+    "message": "Условия использования",
+    "description": "Label of link 2 in footer section \"legal\""
+  },
+  "sections.legal.2.label": {
+    "message": "Политика конфиденциальности",
+    "description": "Label of link 3 in footer section \"legal\""
   }
 }

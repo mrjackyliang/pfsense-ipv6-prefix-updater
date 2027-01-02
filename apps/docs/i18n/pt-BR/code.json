@@ -142,5 +142,9 @@
   },
   "home.showcase.fields.title": {
     "message": "pfSense.home.arpa - Serviços: Atualizador de prefixo IPv6: Campos"
+  },
+  "home.showcase.status.label": {
+    "message": "Painel de status",
+    "description": "Front page screenshot tab for the Status page."
   }
 }

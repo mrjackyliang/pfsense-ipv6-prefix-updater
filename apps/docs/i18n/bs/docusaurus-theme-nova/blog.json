@@ -1,5 +1,9 @@
 {
   "layout.description": {
     "message": "Napomene o izdanjima i vodiči za podešavanje"
+  },
+  "layout.heading": {
+    "message": "Blog projekta",
+    "description": "The blog list page heading"
   }
 }

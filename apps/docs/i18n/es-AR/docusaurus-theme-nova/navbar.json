@@ -34,5 +34,9 @@
   },
   "item.label.Report an Issue": {
     "message": "Reportar un problema"
+  },
+  "item.label.Blog": {
+    "message": "El blog",
+    "description": "Navbar item with label \"Blog\""
   }
 }

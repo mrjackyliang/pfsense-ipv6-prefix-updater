@@ -1,5 +1,9 @@
 {
   "layout.description": {
     "message": "Release Notes und Einrichtungsanleitungen"
+  },
+  "layout.heading": {
+    "message": "Weblog",
+    "description": "The blog list page heading"
   }
 }

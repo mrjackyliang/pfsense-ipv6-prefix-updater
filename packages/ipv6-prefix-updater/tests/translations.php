@@ -338,6 +338,8 @@ $baselineRecoveryKeys = [
     'status_accepted',
     'accept_current_prefix_message',
     'accept_current_prefix_conflict',
+    'migrate_legacy_conflict',
+    'interface_option_requires_accept',
     'usage',
 ];
 

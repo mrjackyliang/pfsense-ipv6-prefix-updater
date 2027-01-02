@@ -12,7 +12,7 @@
     "navbar": [
       "Početna",
       "Dokumentacija",
-      "Sigurnost i rad",
+      "Sigurnost",
       "Blog"
     ],
     "footer": [
@@ -67,7 +67,7 @@
     "navbar": [
       "首页",
       "文档",
-      "安全与运行",
+      "安全机制",
       "博客"
     ],
     "footer": [
@@ -122,7 +122,7 @@
     "navbar": [
       "首页",
       "文档",
-      "安全与运行",
+      "安全机制",
       "博客"
     ],
     "footer": [
@@ -177,7 +177,7 @@
     "navbar": [
       "首页",
       "文档",
-      "安全与运行",
+      "安全机制",
       "博客"
     ],
     "footer": [
@@ -232,7 +232,7 @@
     "navbar": [
       "首頁",
       "文件",
-      "安全與操作",
+      "安全機制",
       "網誌"
     ],
     "footer": [
@@ -287,7 +287,7 @@
     "navbar": [
       "Start",
       "Documentatie",
-      "Veiligheid en werking",
+      "Veiligheid",
       "Blog"
     ],
     "footer": [
@@ -342,7 +342,7 @@
     "navbar": [
       "Accueil",
       "Documentation",
-      "Sécurité et fonctionnement",
+      "Sécurité",
       "Blog"
     ],
     "footer": [
@@ -397,7 +397,7 @@
     "navbar": [
       "Start",
       "Dokumentation",
-      "Sicherheit und Betrieb",
+      "Sicherheit",
       "Blog"
     ],
     "footer": [
@@ -452,7 +452,7 @@
     "navbar": [
       "Hjem",
       "Dokumentasjon",
-      "Sikkerhet og drift",
+      "Sikkerhet",
       "Blogg"
     ],
     "footer": [
@@ -507,7 +507,7 @@
     "navbar": [
       "Strona główna",
       "Dokumentacja",
-      "Bezpieczeństwo i działanie",
+      "Bezpieczeństwo",
       "Blog"
     ],
     "footer": [
@@ -562,7 +562,7 @@
     "navbar": [
       "Home",
       "Documentazione",
-      "Sicurezza e funzionamento",
+      "Sicurezza",
       "Blog"
     ],
     "footer": [
@@ -617,7 +617,7 @@
     "navbar": [
       "홈",
       "문서",
-      "안전 및 운영",
+      "안전",
       "블로그"
     ],
     "footer": [
@@ -672,7 +672,7 @@
     "navbar": [
       "Início",
       "Documentação",
-      "Segurança e funcionamento",
+      "Segurança",
       "Blogue"
     ],
     "footer": [
@@ -727,7 +727,7 @@
     "navbar": [
       "Início",
       "Documentação",
-      "Segurança e funcionamento",
+      "Segurança",
       "Blog"
     ],
     "footer": [
@@ -782,7 +782,7 @@
     "navbar": [
       "Главная",
       "Документация",
-      "Безопасность и работа",
+      "Безопасность",
       "Блог"
     ],
     "footer": [
@@ -837,7 +837,7 @@
     "navbar": [
       "Inicio",
       "Documentación",
-      "Seguridad y funcionamiento",
+      "Seguridad",
       "Blog"
     ],
     "footer": [
@@ -892,7 +892,7 @@
     "navbar": [
       "Inicio",
       "Documentación",
-      "Seguridad y funcionamiento",
+      "Seguridad",
       "Blog"
     ],
     "footer": [

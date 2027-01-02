@@ -142,5 +142,9 @@
   },
   "home.showcase.fields.title": {
     "message": "pfSense.home.arpa - Dienste: IPv6-Präfixaktualisierung: Felder"
+  },
+  "home.showcase.status.label": {
+    "message": "Statusübersicht",
+    "description": "Front page screenshot tab for the Status page."
   }
 }

@@ -58,5 +58,17 @@
   },
   "copyright": {
     "message": "Copyright © 2023-2026 Jacky Liang. Wydano na licencji MIT."
+  },
+  "sections.resources.0.label": {
+    "message": "Blog projektu",
+    "description": "Label of link 1 in footer section \"resources\""
+  },
+  "sections.legal.1.label": {
+    "message": "Warunki korzystania",
+    "description": "Label of link 2 in footer section \"legal\""
+  },
+  "sections.legal.2.label": {
+    "message": "Polityka prywatności",
+    "description": "Label of link 3 in footer section \"legal\""
   }
 }

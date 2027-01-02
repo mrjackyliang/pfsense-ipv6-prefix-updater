@@ -61,5 +61,13 @@
   },
   "copyright": {
     "message": "Opphavsrett © 2023-2026 Jacky Liang. Utgitt under MIT-lisensen."
+  },
+  "sections.legal.1.label": {
+    "message": "Bruksvilkår",
+    "description": "Label of link 2 in footer section \"legal\""
+  },
+  "sections.legal.2.label": {
+    "message": "Personvernerklæring",
+    "description": "Label of link 3 in footer section \"legal\""
   }
 }

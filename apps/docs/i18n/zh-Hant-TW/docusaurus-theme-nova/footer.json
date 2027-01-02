@@ -61,5 +61,13 @@
   },
   "copyright": {
     "message": "版權所有 © 2023-2026 Jacky Liang。依 MIT 授權條款發布。"
+  },
+  "sections.legal.1.label": {
+    "message": "使用條款",
+    "description": "Label of link 2 in footer section \"legal\""
+  },
+  "sections.legal.2.label": {
+    "message": "隱私權政策",
+    "description": "Label of link 3 in footer section \"legal\""
   }
 }

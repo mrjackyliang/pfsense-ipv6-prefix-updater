@@ -58,5 +58,17 @@
   },
   "copyright": {
     "message": "Autorska prava © 2023-2026 Jacky Liang. Objavljeno pod MIT licencom."
+  },
+  "sections.resources.0.label": {
+    "message": "Blog projekta",
+    "description": "Label of link 1 in footer section \"resources\""
+  },
+  "sections.legal.1.label": {
+    "message": "Uslovi korištenja",
+    "description": "Label of link 2 in footer section \"legal\""
+  },
+  "sections.legal.2.label": {
+    "message": "Pravila privatnosti",
+    "description": "Label of link 3 in footer section \"legal\""
   }
 }

@@ -55,5 +55,21 @@
   },
   "copyright": {
     "message": "Copyright © 2023-2026 Jacky Liang. Uitgegeven onder de MIT-licentie."
+  },
+  "layout.project.title": {
+    "message": "Het project",
+    "description": "Title of footer column \"project\""
+  },
+  "sections.resources.0.label": {
+    "message": "Weblog",
+    "description": "Label of link 1 in footer section \"resources\""
+  },
+  "sections.legal.1.label": {
+    "message": "Gebruiksvoorwaarden",
+    "description": "Label of link 2 in footer section \"legal\""
+  },
+  "sections.legal.2.label": {
+    "message": "Privacybeleid",
+    "description": "Label of link 3 in footer section \"legal\""
   }
 }
